@@ -135,13 +135,13 @@ module.exports = function (RED) {
         }
 
         function isDataMsg (msg) {
-            // An empty payload array clears the chart regardless of the configured Y property.
-            if (Array.isArray(msg.payload) && !msg.payload.length) {
+            // Payload arrays supply the points, or clear the chart if empty.
+            if (Array.isArray(msg.payload)) {
                 return true
             }
 
             return yFromMsg
-                ? getConfiguredY(msg) !== undefined
+                ? getConfiguredY(msg) != null
                 : msg.payload !== undefined
         }
 

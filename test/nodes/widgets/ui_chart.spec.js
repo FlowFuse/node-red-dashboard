@@ -141,18 +141,30 @@ describe('ui-chart node', function () {
         datastore.get(chart.id).should.deepEqual(history)
     })
 
-    it('does not store a point when y is a msg property that is missing and msg.payload is not a clear request', async function () {
+    it('does not store a point when the configured y msg property is missing or null', async function () {
         const flow = chartFlow({ yAxisProperty: 'value', yAxisPropertyType: 'msg' })
         await helper.load(nodeImports, flow)
         const base = helper.getNode('config-ui-base')
         const widget = base.ui.widgets.get('node-ui-chart')
         datastore.save(base, helper.getNode('node-ui-chart'), [])
-        for (const payload of [[{ y: 7 }], 7]) {
-            const msg = widget.hooks.beforeSend({ topic: 'a', payload })
+        for (const input of [{ payload: 7 }, { payload: 5, value: null }]) {
+            const msg = widget.hooks.beforeSend({ topic: 'a', ...input })
             await new Promise((resolve) => widget.hooks.onInput(msg, resolve, () => {}))
             datastore.get('node-ui-chart').should.have.length(0)
             should(msg._datapoint).equal(null)
         }
+    })
+
+    it('plots and stores payload arrays when the configured y msg property is missing', async function () {
+        const flow = chartFlow({ yAxisProperty: 'value', yAxisPropertyType: 'msg' })
+        await helper.load(nodeImports, flow)
+        const base = helper.getNode('config-ui-base')
+        const widget = base.ui.widgets.get('node-ui-chart')
+        datastore.save(base, helper.getNode('node-ui-chart'), [])
+        const msg = widget.hooks.beforeSend({ topic: 'a', payload: [1, 2] })
+        await new Promise((resolve) => widget.hooks.onInput(msg, resolve, () => {}))
+        msg._datapoint.map((point) => point.y).should.deepEqual([1, 2])
+        datastore.get('node-ui-chart').map((point) => point._datapoint.y).should.deepEqual([1, 2])
     })
 
     it('plots one point per JSON series regardless of the configured y msg property', async function () {
