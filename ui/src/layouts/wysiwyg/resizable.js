@@ -95,6 +95,8 @@ export default {
             } else {
                 return
             }
+            this.resizeDragOverHandler = (e) => this.onHandleDrag(e, index, type, item, mode)
+            document.addEventListener('dragover', this.resizeDragOverHandler)
             event.dataTransfer.setDragImage(this.EMPTY_IMAGE, 0, 0)
             event.dataTransfer.effectAllowed = 'move'
             event.dataTransfer.dropEffect = 'move'
@@ -219,6 +221,9 @@ export default {
             this.resetDragState()
         },
         resetDragState () {
+            document.removeEventListener('dragover', this.resizeDragOverHandler)
+            this.resizeDragOverHandler = null
+
             this.groupResizing.active = false
             this.groupResizing.parent = null
             this.groupResizing.current.width = null
