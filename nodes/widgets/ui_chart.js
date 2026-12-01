@@ -122,6 +122,8 @@ module.exports = function (RED) {
 
         // the editor hides the y property for JSON series and histograms, so any value left in it must be ignored
         const yFromMsg = config.yAxisPropertyType === 'msg' && config.categoryType !== 'json' && config.chartType !== 'histogram'
+        // y lives on the msg, and not on msg.payload or under it
+        const yOutsidePayload = yFromMsg && !/^payload($|[.[])/.test(config.yAxisProperty)
 
         function getConfiguredY (msg) {
             try {
@@ -135,8 +137,9 @@ module.exports = function (RED) {
         }
 
         function isDataMsg (msg) {
-            // Payload arrays supply the points, or clear the chart if empty.
-            if (Array.isArray(msg.payload)) {
+            // A payload array is the points, unless y comes from a msg property outside payload.
+            // An empty payload array is always the clear command.
+            if (Array.isArray(msg.payload) && (!msg.payload.length || !yOutsidePayload)) {
                 return true
             }
 
@@ -168,11 +171,13 @@ module.exports = function (RED) {
                 }
 
                 // when y is taken from a msg property, a single value takes y from that property, regardless of
-                // what (or whether) msg.payload holds (an object payload still supplies x and the series). This is
-                // resolved here, before addToChart, which just adds the y it is given to the chart
+                // what (or whether) msg.payload holds (an object payload still supplies x and the series). A
+                // payload array is a single value too when that property is outside payload. This is resolved
+                // here, before addToChart, which just adds the y it is given to the chart
                 const p = msg.payload
                 const msgY = yFromMsg ? getConfiguredY(msg) : undefined
-                const single = yFromMsg && typeof p !== 'object' ? msgY : p
+                const payloadPoints = Array.isArray(p) && (!p.length || !yOutsidePayload)
+                const single = yFromMsg && (typeof p !== 'object' || Array.isArray(p)) ? msgY : p
 
                 let series = RED.util.evaluateNodeProperty(config.category, config.categoryType, node, msg)
                 // if receiving a object payload, the series could be a within the payload
@@ -181,7 +186,7 @@ module.exports = function (RED) {
                 }
 
                 // single point or array of data?
-                if (Array.isArray(p)) {
+                if (payloadPoints) {
                     // array of data
                     msg._datapoint = p.map((point) => {
                         // series available on a msg by msg basis - ensure we check for each msg
@@ -281,7 +286,8 @@ module.exports = function (RED) {
                             // clear our data store as we are replacing data
                             datastore.save(base, node, [])
                         }
-                        if (!Array.isArray(msg.payload)) {
+                        if (yOutsidePayload || !Array.isArray(msg.payload)) {
+                            // one message: a payload array is not the list of points when y is outside payload
                             // quick clone of msg, and store in history
                             datastore.append(base, node, {
                                 ...msg

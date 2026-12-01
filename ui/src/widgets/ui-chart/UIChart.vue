@@ -528,9 +528,8 @@ export default {
                         }
                     })
                 })
-            } else if (Array.isArray(payload) && msg.payload.length > 0) {
-                // we have received a message with an array of data points
-                // and should append each of them
+            } else if (Array.isArray(payload) && msg.payload.length > 0 && Array.isArray(msg._datapoint)) {
+                // array of points (a single _datapoint means y came from a msg property). Append each of them.
                 payload.forEach((p, i) => {
                     const d = msg._datapoint ? msg._datapoint[i] : null // server-side we compute a chart friendly format where required
                     const label = d.category
