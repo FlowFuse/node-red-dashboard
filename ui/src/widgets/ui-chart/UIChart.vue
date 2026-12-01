@@ -823,7 +823,9 @@ export default {
 
             if (this.props.xAxisType === 'bins') {
                 const minX = this.props.xmin || 0
-                const maxX = this.props.xmax || 100
+                // Numeric 0 is a valid maximum. Fall back only when the value is missing.
+                const parsedMax = parseFloat(this.props.xmax)
+                const maxX = Number.isNaN(parsedMax) ? 100 : parsedMax
                 const numBins = this.props.bins || 10
                 const binSize = (maxX - minX) / numBins
                 for (let i = 0; i < numBins; i++) {
