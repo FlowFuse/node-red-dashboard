@@ -3,6 +3,7 @@
         v-model="show"
         attach
         class="nrdb-ui-notification"
+        :class="[props.className, state.class]"
         vertical
         multi-line
         :timeout="-1"
