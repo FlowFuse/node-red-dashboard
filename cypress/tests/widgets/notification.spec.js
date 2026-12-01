@@ -7,6 +7,17 @@ describe('Node-RED Dashboard 2.0 - Notification', () => {
         cy.wait(1000)
     })
 
+    it('applies the configured and dynamic CSS classes to the notification', () => {
+        cy.clickAndWait(cy.get('#nrdb-ui-widget-dashboard-ui-button-notify').find('button'))
+        cy.get('.nrdb-ui-notification').should('have.class', 'notification-configured')
+            .and('not.have.class', 'notification-dynamic')
+        cy.get('.nrdb-ui-notification').contains('button', 'Close').click()
+
+        cy.clickAndWait(cy.get('#nrdb-ui-widget-dashboard-ui-button-notify-number').find('button'))
+        cy.get('.nrdb-ui-notification').should('have.class', 'notification-configured')
+            .and('have.class', 'notification-dynamic')
+    })
+
     it('shows a focused input with the configured type and label', () => {
         cy.clickAndWait(cy.get('#nrdb-ui-widget-dashboard-ui-button-notify').find('button'))
         cy.get('.nrdb-ui-notification-input input').should('have.attr', 'type', 'password')
