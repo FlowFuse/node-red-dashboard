@@ -1,41 +1,17 @@
-const fs = require('fs')
-const path = require('path')
-const { runInNewContext } = require('vm')
-
 const should = require('should') // eslint-disable-line no-unused-vars
 
-function loadChartMethods () {
-    const source = fs.readFileSync(path.join(__dirname, '../../ui/src/widgets/ui-chart/UIChart.vue'), 'utf8')
-    const script = source.match(/<script>([\s\S]*?)<\/script>/)[1]
-        .replace(/^import .*$/gm, '')
-        .replace('export default', 'module.exports =')
-    const component = { exports: {} }
-    runInNewContext(script, { module: component, mapState: () => ({}) })
-    return component.exports.methods
-}
+const { histogramBins, histogramBinIndex } = require('../../ui/src/widgets/ui-chart/helpers/histogram.helper.js')
 
-// Drive the real histogram methods with a stub chart and return the bars the widget would draw.
+// Drive the histogram bin helpers and return the bars the widget would draw.
 function histogram (props, values) {
-    const options = { series: [], xAxis: [{}] }
-    const widget = {
-        ...loadChartMethods(),
-        props: {
-            chartType: 'histogram',
-            xAxisType: 'bins',
-            categoryType: 'none',
-            stackSeries: false,
-            ...props
-        },
-        histogram: { labels: [], bins: [] },
-        chart: { setOption () {} }
-    }
+    const bins = histogramBins(props)
     for (const x of values) {
-        widget.addToHistogram({ x, category: 'Series 1' }, options)
+        const index = histogramBinIndex(props, bins, { x })
+        bins[index].count++
     }
     return {
-        // Arrays created inside the chart script's vm do not carry the host should.js helpers.
-        data: Array.from(options.series[0].data),
-        labels: Array.from(options.xAxis[0].data)
+        data: bins.map(b => b.count),
+        labels: bins.map(b => b.label)
     }
 }
 
