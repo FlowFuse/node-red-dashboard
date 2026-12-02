@@ -18,4 +18,8 @@ describe('ui-slider roundToStep', function () {
     it('rounds relative to zero when the minimum is zero', function () {
         assert.equal(roundToStep(3, 0, 2), 4)
     })
+
+    it('trims binary float noise for a minimum of 0.1 and a step of 0.2', function () {
+        assert.equal(roundToStep(0.3, 0.1, 0.2), 0.3)
+    })
 })
