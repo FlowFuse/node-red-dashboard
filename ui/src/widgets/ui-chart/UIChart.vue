@@ -416,9 +416,14 @@ export default {
             }
         },
         onMsgInput (msg) {
+            // The server marks messages that carry no chart data. Dynamic updates are handled separately.
+            if (msg._datapoint === null) {
+                return
+            }
             // ignore if payload is empty and msg is not an array (on loading it can be an array)
             // ui_update messages are handled by OnDynamicProperties
-            if (msg.payload !== undefined || Array.isArray(msg)) {
+            // a msg without payload is still data when the server computed a y value for it (y set to a msg property)
+            if (msg.payload !== undefined || Array.isArray(msg) || (msg._datapoint && msg._datapoint.y !== undefined)) {
                 if (Array.isArray(msg.payload) && !msg.payload.length) {
                     // clear the chart if msg.payload = [] is received
                     this.clearChart()
@@ -524,9 +529,8 @@ export default {
                         }
                     })
                 })
-            } else if (Array.isArray(payload) && msg.payload.length > 0) {
-                // we have received a message with an array of data points
-                // and should append each of them
+            } else if (Array.isArray(payload) && msg.payload.length > 0 && Array.isArray(msg._datapoint)) {
+                // array of points (a single _datapoint means y came from a msg property). Append each of them.
                 payload.forEach((p, i) => {
                     const d = msg._datapoint ? msg._datapoint[i] : null // server-side we compute a chart friendly format where required
                     const label = d.category
@@ -534,8 +538,8 @@ export default {
                         this.addPoints(p, d, label, options)
                     }
                 })
-            } else if (payload !== null && payload !== undefined) {
-                // we have a single payload value and should append it to the chart
+            } else if ((payload !== null && payload !== undefined) || (payload === undefined && msg._datapoint && !Array.isArray(msg._datapoint) && msg._datapoint.y !== undefined)) {
+                // we have a single payload value (or a y value taken from a msg property) and should append it to the chart
                 if (Array.isArray(msg._datapoint)) {
                     // single message has multiple datapoints to render (e.g. when Series is set to JSON)
                     msg._datapoint.forEach((d) => {
