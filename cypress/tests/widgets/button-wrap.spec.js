@@ -39,6 +39,18 @@ describe('Node-RED Dashboard 2.0 - Button label wrapping (#151, #551)', () => {
         })
     })
 
+    it('gives the label more space when the button gets wider (#2276)', () => {
+        const widget = '#nrdb-ui-widget-dashboard-btn-long'
+        const content = `${widget} .v-btn__content`
+        cy.get(widget).invoke('css', 'width', '80px')
+        return cy.get(content).invoke('width').then((narrowWidth) => {
+            cy.get(widget).invoke('css', 'width', '90px')
+            return cy.get(content).should(($content) => {
+                expect($content.width(), 'wider button has more room for its label').to.be.greaterThan(narrowWidth)
+            })
+        })
+    })
+
     it('clamps the label so the button never overflows its cell', () => {
         const widget = '#nrdb-ui-widget-dashboard-btn-long'
         // eslint-disable-next-line promise/always-return, promise/catch-or-return
