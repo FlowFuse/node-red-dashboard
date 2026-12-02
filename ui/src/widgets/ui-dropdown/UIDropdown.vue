@@ -189,7 +189,7 @@ export default {
                 this.$socket.emit('widget-change', this.id, msg.payload)
             }
         },
-        select (value, multiple = this.props.multiple) {
+        select (value, multiple = this.multiple) {
             if (value !== undefined) {
                 // first, if we have a single value, we need to convert it to an array
                 if (!Array.isArray(value)) {
