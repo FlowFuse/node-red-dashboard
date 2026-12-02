@@ -59,6 +59,9 @@ export default {
             EMPTY_IMAGE
         }
     },
+    beforeUnmount () {
+        this.resetDragState()
+    },
     watch: {
         'groupResizing.active' (active) {
             // add class 'resize-active' to parent group v-card

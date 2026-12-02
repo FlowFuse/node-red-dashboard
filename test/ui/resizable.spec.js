@@ -88,4 +88,11 @@ describe('wysiwyg resizable mixin', function () {
         dragOver(400, 100)
         item.props.width.should.equal(3)
     })
+
+    it('stops tracking dragover if unmounted mid-resize', function () {
+        const { vm, item } = startWidgetResize('ew')
+        resizable.beforeUnmount.call(vm)
+        dragOver(400, 100)
+        item.props.width.should.equal(3)
+    })
 })
