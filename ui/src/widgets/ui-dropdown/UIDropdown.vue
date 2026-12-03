@@ -118,12 +118,6 @@ export default {
                 }
             }
 
-            const payload = msg.payload
-            if (payload !== undefined) {
-                // 2. update the selected value(s)
-                this.select(payload)
-            }
-
             // update the UI with any other changes
             const updates = msg.ui_update
 
@@ -133,6 +127,12 @@ export default {
                 this.updateDynamicProperty('chips', updates.chips)
                 this.updateDynamicProperty('clearable', updates.clearable)
                 this.updateDynamicProperty('msgTrigger', updates.msgTrigger)
+            }
+
+            const payload = msg.payload
+            if (payload !== undefined) {
+                // 2. update the selected value(s)
+                this.select(payload)
             }
         },
         onSync (msg) {
