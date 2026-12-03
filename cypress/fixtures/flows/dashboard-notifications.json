@@ -145,7 +145,7 @@
                 "t": "set",
                 "p": "ui_update",
                 "pt": "msg",
-                "to": "{\"inputType\":\"number\",\"inputLabel\":\"Amount\"}",
+                "to": "{\"inputType\":\"number\",\"inputLabel\":\"Amount\",\"class\":\"notification-dynamic\"}",
                 "tot": "json"
             }
         ],
@@ -181,7 +181,7 @@
         "inputType": "password",
         "inputLabel": "Password",
         "raw": false,
-        "className": "",
+        "className": "notification-configured",
         "name": "",
         "x": 340,
         "y": 80,
