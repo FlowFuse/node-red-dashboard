@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.38.0](https://github.com/FlowFuse/node-red-dashboard/compare/v1.37.0...v1.38.0) (2026-11-30)
+
+
+### Features
+
+* [1125] Let ui-link open in a new browser tab ([#2380](https://github.com/FlowFuse/node-red-dashboard/issues/2380)) ([e3dd1ba](https://github.com/FlowFuse/node-red-dashboard/commit/e3dd1ba3e8d463a7d43076c122900719dccc19e1))
+* [2376] Show and hide tabs with ui-control ([#2382](https://github.com/FlowFuse/node-red-dashboard/issues/2382)) ([ba1ac24](https://github.com/FlowFuse/node-red-dashboard/commit/ba1ac24df33bc67a06f8093bbaa7a120bab33539))
+* [2377] Option to render "No Tab" groups above the tab bar ([#2383](https://github.com/FlowFuse/node-red-dashboard/issues/2383)) ([33b8843](https://github.com/FlowFuse/node-red-dashboard/commit/33b88433016cb913396331cc77add97248b3b699))
+
+
+### Bug Fixes
+
+* **ui-audio:** preserve zero TTS volume and pitch ([#2396](https://github.com/FlowFuse/node-red-dashboard/issues/2396)) ([0234597](https://github.com/FlowFuse/node-red-dashboard/commit/0234597ffd6a87ed022cb302dbc6ac44a9de2ef2))
+* **ui-chart:** preserve fractional histogram bin widths ([#2398](https://github.com/FlowFuse/node-red-dashboard/issues/2398)) ([2c7dd1d](https://github.com/FlowFuse/node-red-dashboard/commit/2c7dd1de339b9f94a7fca1296bcdaf8f3dd3c490))
+* **ui-template:** expand self-closed custom tags before HTML parsing ([#2389](https://github.com/FlowFuse/node-red-dashboard/issues/2389)) ([8b68ad6](https://github.com/FlowFuse/node-red-dashboard/commit/8b68ad6520ea82082bdb58d33221d5e9dc652dac))
+
 ## [1.37.0](https://github.com/FlowFuse/node-red-dashboard/compare/v1.36.1...v1.37.0) (2026-11-13)
 
 

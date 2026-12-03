@@ -164,10 +164,8 @@ export default {
     container-type: inline-size;
 }
 
-@container (max-width: 80px) {
-    .nrdb-ui-button .v-btn {
-        padding-inline: 4px;
-    }
+.nrdb-ui-button .v-btn {
+    padding-inline: clamp(4px, 5cqi, 16px);
 }
 
 .nrdb-ui-button--icon .v-btn__append {
