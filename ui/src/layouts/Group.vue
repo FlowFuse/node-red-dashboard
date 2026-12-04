@@ -8,7 +8,6 @@
                 draggable="true"
                 class="nrdb-resizable--handle nrdb-resizable--right"
                 @dragstart="onHandleDragStart($event, index, 'group', group, 'top', 'right')"
-                @drag="onHandleDrag($event, index, 'group', group, 'top', 'right')"
                 @dragover="onHandleOver($event, index, 'group', group, 'top', 'right')"
                 @dragend="onHandleDragEnd($event, index, 'group', group, 'top', 'right')"
                 @dragenter.prevent
@@ -50,7 +49,6 @@
                     draggable="true"
                     class="nrdb-resizable--handle nrdb-resizable--right"
                     @dragstart="onHandleDragStart($event, index, 'widget', w, 'ew')"
-                    @drag="onHandleDrag($event, index, 'widget', w, 'ew')"
                     @dragover="onHandleOver($event, index, 'widget', w, 'ew')"
                     @dragend="onHandleDragEnd($event, index, 'widget', w, 'ew')"
                     @dragenter.prevent
@@ -60,7 +58,6 @@
                     draggable="true"
                     class="nrdb-resizable--handle nrdb-resizable--bottom"
                     @dragstart="onHandleDragStart($event, index, 'widget', w, 'ns')"
-                    @drag="onHandleDrag($event, index, 'widget', w, 'ns')"
                     @dragover="onHandleOver($event, index, 'widget', w, 'ns')"
                     @dragend="onHandleDragEnd($event, index, 'widget', w, 'ns')"
                     @dragenter.prevent
