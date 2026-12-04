@@ -59,6 +59,11 @@ describe('ui-chart node', function () {
         return out._datapoint
     }
 
+    // a bar chart with JSON series that reads x from the payload, so the datapoints it produces are predictable
+    function jsonSeriesChart (category) {
+        return { chartType: 'bar', category, categoryType: 'json', xAxisProperty: 'year', xAxisPropertyType: 'property', xAxisType: 'category' }
+    }
+
     it('uses msg.payload for a numeric payload by default', async function () {
         const dp = await datapointFor({}, { topic: 'a', payload: 7, value: 3 })
         dp.y.should.equal(7)
@@ -259,5 +264,63 @@ describe('ui-chart node', function () {
         const [msg] = await received
         datastore.get(chart.id).should.have.length(0)
         should(msg._datapoint).deepEqual([])
+    })
+
+    it('names each JSON series after its key when the series is an array of keys', async function () {
+        const dp = await datapointFor(jsonSeriesChart('["Q1", "Q2"]'), { payload: { year: 2021, Q1: 115, Q2: 207 } })
+        dp.should.deepEqual([
+            { category: 'Q1', x: 2021, y: 115 },
+            { category: 'Q2', x: 2021, y: 207 }
+        ])
+    })
+
+    it('names each JSON series with the label given for its key when the series is an object', async function () {
+        const dp = await datapointFor(jsonSeriesChart('{ "Q1": "Quarter 1", "Q2": "Quarter 2" }'), { payload: { year: 2021, Q1: 115, Q2: 207 } })
+        dp.should.deepEqual([
+            { category: 'Quarter 1', x: 2021, y: 115 },
+            { category: 'Quarter 2', x: 2021, y: 207 }
+        ])
+    })
+
+    it('reads nested keys when the JSON series is an object', async function () {
+        const dp = await datapointFor(jsonSeriesChart('{ "sensor.temp": "Temperature" }'), { payload: { year: 2021, sensor: { temp: 21.5 } } })
+        dp.should.deepEqual([
+            { category: 'Temperature', x: 2021, y: 21.5 }
+        ])
+    })
+
+    it('skips keys missing from the payload when the JSON series is an object', async function () {
+        const dp = await datapointFor(jsonSeriesChart('{ "Q1": "Quarter 1", "Q2": "Quarter 2" }'), { payload: { year: 2021, Q2: 207 } })
+        dp.should.deepEqual([
+            { category: 'Quarter 2', x: 2021, y: 207 }
+        ])
+    })
+
+    it('names a JSON series after its key when the object has no usable label for it', async function () {
+        const dp = await datapointFor(jsonSeriesChart('{ "Q1": "", "Q2": null, "Q3": 3 }'), { payload: { year: 2021, Q1: 115, Q2: 207, Q3: 198 } })
+        dp.should.deepEqual([
+            { category: 'Q1', x: 2021, y: 115 },
+            { category: 'Q2', x: 2021, y: 207 },
+            { category: '3', x: 2021, y: 198 }
+        ])
+    })
+
+    it('uses the labels of a JSON series object for each point of a payload array', async function () {
+        const payload = [
+            { year: 2021, Q1: 115, Q2: 207 },
+            { year: 2022, Q1: 170, Q2: 200 }
+        ]
+        const dp = await datapointFor(jsonSeriesChart('{ "Q1": "Quarter 1", "Q2": "Quarter 2" }'), { payload })
+        dp.should.deepEqual([
+            { category: ['Quarter 1', 'Quarter 2'], x: 2021, y: [115, 207] },
+            { category: ['Quarter 1', 'Quarter 2'], x: 2022, y: [170, 200] }
+        ])
+    })
+
+    it('uses the keys of a JSON series array for each point of a payload array', async function () {
+        const dp = await datapointFor(jsonSeriesChart('["Q1", "Q2"]'), { payload: [{ year: 2021, Q1: 115, Q2: 207 }] })
+        dp.should.deepEqual([
+            { category: ['Q1', 'Q2'], x: 2021, y: [115, 207] }
+        ])
     })
 })
