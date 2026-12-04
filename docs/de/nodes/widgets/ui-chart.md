@@ -201,7 +201,7 @@ Was zu folgendem führt:
 ![Beispiel eines gerenderten Streudiagramms mit einer "Linearen" x-Achse und in "Serien" gruppierten Daten](/images/node-examples/ui-chart-scatter-series.png "Beispiel eines gerenderten Streudiagramms mit einer 'Linearen' x-Achse und in 'Serien' gruppierten Daten"){data-zoomable}
 *Beispiel eines gerenderten Streudiagramms mit einer "Linearen" x-Achse und in "Serien" gruppierten Daten.*
 
-#### Festen Bereich der X-Achse festlegen <AddedIn version="1.38.0" />
+#### Festen Bereich der X-Achse festlegen <AddedIn version="1.39.0" />
 
 Standardmäßig passt sich eine "Lineare" x-Achse an die empfangenen Daten an. Wenn die x-Achse stattdessen einen festen Bereich behalten soll (zum Beispiel bei Messwerten, die immer innerhalb bekannter Grenzen liegen), setzen Sie die Werte "min." und/oder "max." in der Zeile "X-Achse" der Diagrammkonfiguration. Datenpunkte außerhalb des Bereichs werden nicht gezeichnet. Bleibt ein Wert leer, passt sich dieses Ende der Achse an die Daten an.
 
