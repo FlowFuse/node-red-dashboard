@@ -249,7 +249,7 @@ Which results in:
 ![Example of a rendered Scatter Plot with a "Linear" x-axis, and data grouped into "Series"](/images/node-examples/ui-chart-scatter-series.png "Example of a rendered Scatter Plot with a 'Linear' x-axis, and data grouped into 'Series'"){data-zoomable}
 *Example of a rendered Scatter Plot with a "Linear" x-axis, and data grouped into "Series".*
 
-#### Fixing the X-Axis Range <AddedIn version="1.38.0" />
+#### Fixing the X-Axis Range <AddedIn version="1.39.0" />
 
 By default, a "Linear" x-axis scales to fit the data that has been received. If you'd rather keep the x-axis at a fixed range (for example, when plotting measurements that always fall between known limits), set the "min." and/or "max." values in the "X-Axis" row of the chart's configuration. Any data points outside of the range are not drawn. Leaving a value blank scales that end of the axis to the data.
 
