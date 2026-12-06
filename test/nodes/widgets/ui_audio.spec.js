@@ -311,6 +311,24 @@ describe('ui-audio node', function () {
                 const warnMsg = warnCall.args[0]
                 warnMsg.should.equal('Cannot play audio when no source has been specified')
             })
+            it('should not warn if playback==play and src was set dynamically', async function () {
+                const flows = JSON.parse(JSON.stringify(flow))
+                flows[0].src = ''
+                await helper.load(nodeImports, flows)
+                verifyFlowLoaded(helper, flows)
+                const group = helper.getNode('config-ui-group')
+                const node = helper.getNode('node-ui-audio-audio')
+
+                // mock datastore.get to return null i.e. no previous message stored
+                sinon.stub(datastore, 'get').returns(null)
+                const { registerEvents } = getGroupRegisterCallAndParams(group, 'node-ui-audio-audio')
+
+                // set the source dynamically, then play
+                registerEvents.beforeSend.call(node, { ui_update: { src: 'dynamic-src' } })
+                registerEvents.beforeSend.call(node, { playback: 'play' })
+
+                node.warn.called.should.be.false()
+            })
             it('should not do dynamic updates if no dynamic updates are present in the msg', async function () {
                 await helper.load(nodeImports, flow)
                 verifyFlowLoaded(helper, flow)
