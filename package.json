@@ -79,7 +79,7 @@
         "@typescript-eslint/parser": "^8.72.1",
         "@unhead/vue": "^2.1.12",
         "@vite-pwa/assets-generator": "^1.0.0",
-        "@vitejs/plugin-vue": "^5.0.4",
+        "@vitejs/plugin-vue": "^6.1.1",
         "cross-env": "^7.0.3",
         "cypress": "^15.15.0",
         "dompurify": "^3.3.1",
