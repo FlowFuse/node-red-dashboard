@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.39.0](https://github.com/FlowFuse/node-red-dashboard/compare/v1.38.0...v1.39.0) (2026-12-07)
+
+
+### Features
+
+* [1233] Allow fixed x-axis min/max on linear ui-chart axes ([#2390](https://github.com/FlowFuse/node-red-dashboard/issues/2390)) ([ddaf75c](https://github.com/FlowFuse/node-red-dashboard/commit/ddaf75c2014c676480aaf79ee3ee0f6fa4d72b0b))
+* [976] Allow naming ui-chart series when Series is set to JSON ([#2385](https://github.com/FlowFuse/node-red-dashboard/issues/2385)) ([4e49840](https://github.com/FlowFuse/node-red-dashboard/commit/4e49840fd1d1996dcd1067a44ca5e90991b73cbd))
+
+
+### Bug Fixes
+
+* **layout:** [1645] resize widgets and groups in Firefox ([#2411](https://github.com/FlowFuse/node-red-dashboard/issues/2411)) ([3236bce](https://github.com/FlowFuse/node-red-dashboard/commit/3236bce4f735e9feb592ac1695ea838961a8eb40))
+* preserve searchable dropdown selections on sync ([#2404](https://github.com/FlowFuse/node-red-dashboard/issues/2404)) ([a5d82ec](https://github.com/FlowFuse/node-red-dashboard/commit/a5d82eca04432c5e2fe96d65809b027fa4e99db4))
+* **ui-button:** scale padding with widget width ([#2405](https://github.com/FlowFuse/node-red-dashboard/issues/2405)) ([83e26ab](https://github.com/FlowFuse/node-red-dashboard/commit/83e26abec3d44ba103e5f9626822ff4d9fd9df8c))
+* **ui-chart:** honour msg y-axis property for number/string payloads ([#2393](https://github.com/FlowFuse/node-red-dashboard/issues/2393)) ([d998755](https://github.com/FlowFuse/node-red-dashboard/commit/d998755ba9324b3f8ea2a00056d2f916d5dd5eaf))
+* **ui-chart:** preserve a histogram x-axis maximum of zero ([#2410](https://github.com/FlowFuse/node-red-dashboard/issues/2410)) ([454ba90](https://github.com/FlowFuse/node-red-dashboard/commit/454ba902d0fffe825148cb79fd4e183f46e09099))
+* **ui-dropdown:** respect dynamic multiple selection mode ([#2415](https://github.com/FlowFuse/node-red-dashboard/issues/2415)) ([17785bd](https://github.com/FlowFuse/node-red-dashboard/commit/17785bdf274ff55d93ae5184638c54e0d919dcfc))
+* **ui-file-input:** validate every selected file size ([#2403](https://github.com/FlowFuse/node-red-dashboard/issues/2403)) ([00cd572](https://github.com/FlowFuse/node-red-dashboard/commit/00cd572078303a4bac766bd0127a4683b5ef52bd))
+* **ui-group:** preserve hidden titles in legacy flows ([#2397](https://github.com/FlowFuse/node-red-dashboard/issues/2397)) ([68a0c19](https://github.com/FlowFuse/node-red-dashboard/commit/68a0c193ff9fd0d710c938b361d87478361ad4e5))
+* **ui-notification:** apply configured and dynamic CSS classes ([#2407](https://github.com/FlowFuse/node-red-dashboard/issues/2407)) ([ceb09bc](https://github.com/FlowFuse/node-red-dashboard/commit/ceb09bc1e6793d58def6876adc789c0a9576c982))
+* **ui-number-input:** preserve precision for small steps ([#2401](https://github.com/FlowFuse/node-red-dashboard/issues/2401)) ([bcc2050](https://github.com/FlowFuse/node-red-dashboard/commit/bcc20509db54c7fb7ea49beddbfcb1272409a292))
+* **ui-slider:** anchor text input rounding to the minimum ([#2402](https://github.com/FlowFuse/node-red-dashboard/issues/2402)) ([11b6bcf](https://github.com/FlowFuse/node-red-dashboard/commit/11b6bcff89267428c5982382b8dbca05ec0df768))
+
 ## [1.38.0](https://github.com/FlowFuse/node-red-dashboard/compare/v1.37.0...v1.38.0) (2026-11-30)
 
 
