@@ -83,6 +83,7 @@ describe('ui-audio node', function () {
     })
 
     afterEach(function (done) {
+        statestore.reset('node-ui-audio-audio')
         unRegisterHelperSpies(helper)
         sinon.restore()
         helper.unload()
