@@ -269,28 +269,28 @@ describe('ui-switch node', function () {
     })
 
     it('should honour msg.ui_update.decouple when the switch is clicked', async function () {
-        let SwitchNode, events
-        const saved = []
-        const base = { acceptsClientConfig: [], emit: () => saved.push('widget-sync') }
-        const group = { getBase: () => base, register: (node, config, evts) => { events = evts } }
-        const RED = {
-            plugins: { getByType: () => [] },
-            util: { evaluateNodeProperty: (value) => value === 'true' },
-            nodes: {
-                createNode: (node) => { node.id = 'switch-decouple'; node.status = () => {}; node.send = () => {} },
-                getNode: () => group,
-                registerType: (type, constructor) => { SwitchNode = constructor }
-            }
-        }
-        statestore.setConfig(RED)
-        require('../../../nodes/widgets/ui_switch.js')(RED)
-        const node = new SwitchNode({ passthru: false, decouple: false, onvalue: 'true', offvalue: 'false' })
+        const flow2 = flow.map((node) => {
+            return node.id === 'node-ui-switch' ? { ...node, passthru: false, decouple: false } : { ...node }
+        })
+        await helper.load(nodeImports, flow2)
 
-        await events.beforeSend({ ui_update: { decouple: true } })
-        await events.onChange.call(node, {}, true, { id: 'conn' }, node.id)
+        const base = helper.getNode('config-ui-base')
+        const sNode = helper.getNode('node-ui-switch')
+        const widget = base.ui.widgets.get('node-ui-switch')
+
+        const synced = []
+        const origEmit = base.emit.bind(base)
+        base.emit = (event, ...args) => {
+            if (event === 'widget-sync:node-ui-switch') {
+                synced.push(event)
+            }
+            return origEmit(event, ...args)
+        }
+
+        await widget.hooks.beforeSend({ ui_update: { decouple: true } })
+        await widget.hooks.onChange.call(sNode, {}, true, { id: 'conn' }, 'node-ui-switch')
 
         // decoupled: the state only changes once the flow feeds it back, so nothing is synced to other clients
-        saved.should.be.empty()
-        statestore.reset(node.id)
+        synced.should.be.empty()
     })
 })
