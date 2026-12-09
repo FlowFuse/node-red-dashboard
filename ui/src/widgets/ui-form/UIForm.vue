@@ -67,7 +67,7 @@
 <script>
 import { mapState } from 'vuex' // eslint-disable-line import/order
 
-import { hasValue, toMultiValue } from './form-values.js'
+import { hasValue, toMultiValue, toNumberValue } from './form-values.js'
 
 export default {
     name: 'DBUIForm',
@@ -127,15 +127,7 @@ export default {
                 } else if (opt.type === 'multiselect') {
                     this.input[opt.key] = toMultiValue(this.input[opt.key])
                 } else if (opt.type === 'number') {
-                    if (typeof (this.input[opt.key]) === 'undefined' || this.input[opt.key] === null) {
-                        this.input[opt.key] = null
-                    } else {
-                        if (isNaN(this.input[opt.key])) {
-                            this.input[opt.key] = null
-                        } else {
-                            this.input[opt.key] = Number(this.input[opt.key])
-                        }
-                    }
+                    this.input[opt.key] = toNumberValue(this.input[opt.key])
                 } else {
                     if (typeof (this.input[opt.key]) === 'undefined' || this.input[opt.key] === null) {
                         this.input[opt.key] = ''
