@@ -12,6 +12,7 @@ props:
     Label:
         description: Der Text, der innerhalb der Schaltfläche angezeigt wird. Wenn nicht angegeben, wird die Schaltfläche nur das Symbol rendern.
         dynamic: true
+    Tooltip: Der Text, der beim Überfahren der Schaltfläche angezeigt wird.
     Schaltflächenfarbe:
         description: Schaltflächenfarbe. Wenn nicht angegeben, wird die Standard-Themenfarbe verwendet.
         dynamic: true
