@@ -85,7 +85,7 @@
         "dompurify": "^3.3.1",
         "eslint": "^8.57.1",
         "eslint-config-standard": "^17.1.0",
-        "eslint-plugin-cypress": "^3.6.0",
+        "eslint-plugin-cypress": "^7.2.0",
         "eslint-plugin-html": "^7.1.0",
         "eslint-plugin-import": "^2.31.0",
         "eslint-plugin-n": "^16.6.2",
