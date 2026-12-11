@@ -17,6 +17,23 @@ function toMultiValue (value) {
 }
 
 /**
+ * Coerce a value into the shape expected by a number form element on submit:
+ * a Number, or `null` when empty, whitespace-only, or not a valid number.
+ * @param {*} value - the raw value from the input model
+ * @returns {number|null}
+ */
+function toNumberValue (value) {
+    if (value === null || typeof value === 'undefined') {
+        return null
+    }
+    if (typeof value === 'string' && value.trim() === '') {
+        return null
+    }
+    const num = Number(value)
+    return Number.isNaN(num) ? null : num
+}
+
+/**
  * Whether a form element has been given a value, for the purpose of the "required" rule.
  * @param {string} type - the form element type
  * @param {*} value - the current value of the element
@@ -32,9 +49,9 @@ function hasValue (type, value) {
     return value !== null && typeof value !== 'undefined' && value !== ''
 }
 
-export { toMultiValue, hasValue }
+export { toMultiValue, toNumberValue, hasValue }
 
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { toMultiValue, hasValue }
+    module.exports = { toMultiValue, toNumberValue, hasValue }
     module.exports.default = module.exports
 }
