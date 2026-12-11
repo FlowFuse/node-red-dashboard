@@ -1,5 +1,6 @@
 <template>
     <v-btn
+        v-tooltip:bottom="{ text: props.tooltip, disabled: !props.tooltip }"
         block variant="flat" :disabled="!state.enabled" :prepend-icon="prependIcon" :append-icon="appendIcon"
         :class="{ 'nrdb-ui-button--icon': iconOnly }" :color="buttonColor" :style="{ 'min-width': iconOnly ?? 'auto' }"
         @click="action"
