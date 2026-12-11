@@ -1,5 +1,21 @@
 version: 2
 updates:
+  - package-ecosystem: "npm"
+    open-pull-requests-limit: 30
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 1
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-patch"
+    groups:
+      dev-dependencies:
+        dependency-type: "development"
+        update-types:
+          - "minor"
   - package-ecosystem: "github-actions"
     open-pull-requests-limit: 30
     directory: "/"
@@ -7,3 +23,6 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 1
+    commit-message:
+      prefix: "chore"
+      include: "scope"

@@ -25,6 +25,9 @@ module.exports = function (RED) {
             off
         }
 
+        // value set at runtime via msg.ui_update, falling back to the node's configuration
+        const getProperty = (property) => statestore.getProperty(node.id, property) ?? config[property]
+
         const evts = {
             // runs on UI interaction
             // value = true | false from the ui-switch
@@ -35,7 +38,7 @@ module.exports = function (RED) {
                     msg = await appendTopic(RED, config, node, msg)
                 }
 
-                if (!config.passthru && config.decouple) {
+                if (!getProperty('passthru') && getProperty('decouple')) {
                     node.send(msg)
                 } else {
                     node.status({
@@ -58,7 +61,7 @@ module.exports = function (RED) {
                 if (msg.payload === undefined) {
                     // may be setting class dynamically or something else that doesn't require a payload
                     datastore.save(group.getBase(), node, msg)
-                    if (config.passthru) {
+                    if (getProperty('passthru')) {
                         send(msg)
                     }
                 } else {
@@ -91,7 +94,7 @@ module.exports = function (RED) {
                             text: (msg.payload === true || msg.payload === on) ? states[1] : states[0]
                         })
 
-                        if (config.passthru) {
+                        if (getProperty('passthru')) {
                             send(msg)
                         }
                     } else {

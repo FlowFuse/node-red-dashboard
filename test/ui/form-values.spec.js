@@ -1,6 +1,6 @@
 const should = require('should') // eslint-disable-line no-unused-vars
 
-const { toMultiValue, hasValue } = require('../../ui/src/widgets/ui-form/form-values.js')
+const { toMultiValue, toNumberValue, hasValue } = require('../../ui/src/widgets/ui-form/form-values.js')
 
 describe('ui-form values', function () {
     describe('toMultiValue', function () {
@@ -20,6 +20,26 @@ describe('ui-form values', function () {
             toMultiValue('a').should.eql(['a'])
             toMultiValue(0).should.eql([0])
             toMultiValue(false).should.eql([false])
+        })
+    })
+
+    describe('toNumberValue', function () {
+        it('returns null for empty, whitespace, null, undefined, or non-numeric values', function () {
+            should(toNumberValue(undefined)).be.null()
+            should(toNumberValue(null)).be.null()
+            should(toNumberValue('')).be.null()
+            should(toNumberValue('   ')).be.null()
+            should(toNumberValue('abc')).be.null()
+            should(toNumberValue(NaN)).be.null()
+        })
+
+        it('converts valid numeric values and preserves zero', function () {
+            toNumberValue(0).should.equal(0)
+            toNumberValue('0').should.equal(0)
+            toNumberValue('42').should.equal(42)
+            toNumberValue('-3.14').should.equal(-3.14)
+            toNumberValue(' 42 ').should.equal(42)
+            toNumberValue(7).should.equal(7)
         })
     })
 
