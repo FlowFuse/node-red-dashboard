@@ -120,7 +120,7 @@
         "vitepress": "^1.0.2",
         "vue-router": "^4.6.4",
         "vue-tsc": "^3.3.13",
-        "vuetify": "^3.11.3",
+        "vuetify": "^4.3.6",
         "vuex": "^4.1.0",
         "workbox-core": "^7.4.0",
         "workbox-precaching": "^7.4.0",
