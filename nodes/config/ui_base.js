@@ -1,3 +1,4 @@
+const fs = require('fs')
 const { Agent } = require('https')
 const path = require('path')
 
@@ -235,8 +236,21 @@ module.exports = function (RED) {
                 return res.json(manifest)
             })
 
-            uiShared.app.get(config.path + '/*', uiShared.httpMiddleware, (req, res) => {
-                res.sendFile(path.join(__dirname, '../../dist/index.html'))
+            uiShared.app.get(config.path + '/*', uiShared.httpMiddleware, (req, res, next) => {
+                const indexFile = path.join(__dirname, '../../dist/index.html')
+                // The build uses relative asset URLs, so a page whose path has more than one
+                // segment (e.g. /dashboard/network/lan) needs a <base> pointing back to the
+                // dashboard root. It is relative so that it also works behind a proxy.
+                const depth = req.path.slice(config.path.length).split('/').length - 1
+                if (depth < 2) {
+                    return res.sendFile(indexFile)
+                }
+                fs.readFile(indexFile, 'utf8', (err, html) => {
+                    if (err) {
+                        return next(err)
+                    }
+                    res.type('html').send(html.replace('<head>', `<head><base href="${'../'.repeat(depth - 1)}">`))
+                })
             })
 
             node.log(`Node-RED Dashboard 2.0 (v${v}) started at ${config.path}`)
