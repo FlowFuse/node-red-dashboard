@@ -53,6 +53,23 @@ module.exports = function (RED) {
         }
 
         /**
+         * A JSON series can be an array of keys, e.g. ["temp", "humidity"], or an object
+         * that maps each key to the label to show for that series, e.g. { "temp": "Temperature" }
+         */
+        function isSeriesMap (series) {
+            return series !== null && typeof series === 'object' && !Array.isArray(series)
+        }
+
+        function getSeriesLabel (series, key) {
+            const label = series[key]
+            if ((typeof label === 'string' && label !== '') || typeof label === 'number') {
+                return String(label)
+            }
+            // no usable label provided, fall back to the key itself
+            return key
+        }
+
+        /**
          * Given the config of the chart, clear "old" data points
          */
         function clearOldPoints () {
@@ -63,10 +80,12 @@ module.exports = function (RED) {
                 const ago = (removeOlder * removeOlderUnit) * 1000 // milliseconds ago
                 const cutOff = (new Date()).getTime() - ago
                 const filterFn = (msg) => {
-                    let timestamp = msg._datapoint.x
+                    // msg._datapoint may be a single point or, in the case of multiple series in one msg, an array
+                    // if it is an array then all the elements will have the same timestamp so use the first one
+                    let timestamp = Array.isArray(msg._datapoint) ? msg._datapoint[0]?.x : msg._datapoint.x
                     // is x already a millisecond timestamp?
-                    if (typeof (msg._datapoint.x) === 'string') {
-                        timestamp = (new Date(msg._datapoint.x)).getTime()
+                    if (typeof (timestamp) === 'string') {
+                        timestamp = (new Date(timestamp)).getTime()
                     }
                     return timestamp > cutOff
                 }
@@ -118,11 +137,64 @@ module.exports = function (RED) {
             config.stackSeries = false
         }
 
+        // the editor hides the y property for JSON series and histograms, so any value left in it must be ignored
+        const yFromMsg = config.yAxisPropertyType === 'msg' && config.categoryType !== 'json' && config.chartType !== 'histogram'
+        // y lives on the msg, and not on msg.payload or under it
+        const yOutsidePayload = yFromMsg && !/^payload($|[.[])/.test(config.yAxisProperty)
+
+        function getConfiguredY (msg) {
+            try {
+                return RED.util.evaluateNodeProperty(config.yAxisProperty, 'msg', node, msg)
+            } catch (err) {
+                // Node-RED throws when an intermediate property in the path is missing.
+                if (!(err instanceof TypeError)) {
+                    throw err
+                }
+            }
+        }
+
+        function isDataMsg (msg) {
+            // A payload array is the points, unless y comes from a msg property outside payload.
+            // An empty payload array is always the clear command.
+            if (Array.isArray(msg.payload) && (!msg.payload.length || !yOutsidePayload)) {
+                return true
+            }
+
+            return yFromMsg
+                ? getConfiguredY(msg) != null
+                : msg.payload !== undefined
+        }
+
         const evts = {
             // beforeSend will run before messages are sent client-side, as well as before sending on within Node-RED
             // here, we use it to pre-process chart data to format it ready for plotting
             beforeSend: function (msg) {
+                const updates = msg.ui_update
+                if (updates) {
+                    if (typeof updates.chartOptions !== 'undefined') {
+                        // merge chart options specified here in with any others previously set
+                        const currentOptions = statestore.getProperty(node.id, 'chartOptions') ?? {}
+                        // Deep merge new options in with old
+                        const mergedOptions = deepMerge(currentOptions, updates.chartOptions)
+                        statestore.set(group.getBase(), node, msg, 'chartOptions', mergedOptions)
+                        // pass the full set to the clients so they don't need to do the merge
+                        msg.ui_update.chartOptions = mergedOptions
+                    }
+                }
+
+                if (!isDataMsg(msg)) {
+                    msg._datapoint = null
+                    return msg
+                }
+
+                // when y is taken from a msg property, a single value takes y from that property, regardless of
+                // what (or whether) msg.payload holds (an object payload still supplies x and the series). A
+                // payload array is a single value too when that property is outside payload. This is resolved
+                // here, before addToChart, which just adds the y it is given to the chart
                 const p = msg.payload
+                const msgY = yFromMsg ? getConfiguredY(msg) : undefined
+                const payloadPoints = Array.isArray(p) && (!p.length || !yOutsidePayload)
+                const single = yFromMsg && (typeof p !== 'object' || Array.isArray(p)) ? msgY : p
 
                 let series = RED.util.evaluateNodeProperty(config.category, config.categoryType, node, msg)
                 // if receiving a object payload, the series could be a within the payload
@@ -131,7 +203,7 @@ module.exports = function (RED) {
                 }
 
                 // single point or array of data?
-                if (Array.isArray(p)) {
+                if (payloadPoints) {
                     // array of data
                     msg._datapoint = p.map((point) => {
                         // series available on a msg by msg basis - ensure we check for each msg
@@ -145,26 +217,19 @@ module.exports = function (RED) {
                     if (config.categoryType === 'json') {
                         // we can produce multiple datapoints from a single object/value here
                         const points = []
-                        series.forEach((s) => {
-                            if (hasProperty(p, s)) {
-                                const datapoint = addToChart(p, s)
+                        const keys = isSeriesMap(series) ? Object.keys(series) : series
+                        keys.forEach((key) => {
+                            if (hasProperty(p, key)) {
+                                const datapoint = addToChart(single, key)
+                                if (isSeriesMap(series)) {
+                                    datapoint.category = getSeriesLabel(series, key)
+                                }
                                 points.push(datapoint)
                             }
                         })
                         msg._datapoint = points
                     } else {
-                        msg._datapoint = addToChart(p, series)
-                    }
-                }
-
-                const updates = msg.ui_update
-                if (updates) {
-                    if (typeof updates.chartOptions !== 'undefined') {
-                        // merge chart options specified here in with any others previously set
-                        const currentOptions = statestore.getProperty(node.id, 'chartOptions') ?? {}
-                        // Deep merge new options in with old
-                        const mergedOptions = deepMerge(currentOptions, updates.chartOptions)
-                        statestore.set(group.getBase(), node, msg, 'chartOptions', mergedOptions)
+                        msg._datapoint = addToChart(single, series)
                     }
                 }
 
@@ -178,8 +243,15 @@ module.exports = function (RED) {
                 // function to process a data point being appended to a line/scatter chart
                 function addToChart (payload, series) {
                     const datapoint = {}
+                    // the key(s) used to read y-values from the payload
+                    let keys = series
                     // we group/categorize data by "series"
                     datapoint.category = series
+                    if (isSeriesMap(series)) {
+                        // read values using the keys, but group them by their labels
+                        keys = Object.keys(series)
+                        datapoint.category = keys.map((key) => getSeriesLabel(series, key))
+                    }
 
                     // construct our datapoint
                     if (typeof payload === 'number' || typeof payload === 'string') {
@@ -203,10 +275,10 @@ module.exports = function (RED) {
                             // evaluate the x-axis property
                             x = evaluateNodePropertyWithKey(node, msg, payload, config.xAxisProperty, config.xAxisPropertyType)
                         }
-                        if (Array.isArray(series)) {
+                        if (Array.isArray(keys)) {
                             // if the series is an array then y should be an array too, even if only of length 1
-                            y = series.map((s) => {
-                                return getProperty(payload, s)
+                            y = keys.map((key) => {
+                                return getProperty(payload, key)
                             })
                         } else {
                             if (config.categoryType === 'json') {
@@ -226,11 +298,11 @@ module.exports = function (RED) {
             },
             onInput: function (msg, send, done) {
                 // use our own custom onInput in order to store history of msg payloads
-                if (!datastore.get(node.id)) {
+                if (!datastore.has(node.id)) {
                     datastore.save(base, node, [])
                 }
-                // To prevent ui_update messages from deleting old data, skip this section if no msg.payload present
-                if (typeof msg.payload !== 'undefined') {
+                // To prevent ui_update messages from deleting old data, skip this section if the msg carries no data
+                if (isDataMsg(msg)) {
                     if (Array.isArray(msg.payload) && !msg.payload.length) {
                         // clear history
                         datastore.save(base, node, [])
@@ -242,7 +314,8 @@ module.exports = function (RED) {
                             // clear our data store as we are replacing data
                             datastore.save(base, node, [])
                         }
-                        if (!Array.isArray(msg.payload)) {
+                        if (yOutsidePayload || !Array.isArray(msg.payload)) {
+                            // one message: a payload array is not the list of points when y is outside payload
                             // quick clone of msg, and store in history
                             datastore.append(base, node, {
                                 ...msg
@@ -264,33 +337,7 @@ module.exports = function (RED) {
                         const maxPoints = parseInt(config.removeOlderPoints)
 
                         if (maxPoints && config.removeOlderPoints) {
-                            // account for multiple lines?
-                            // client-side does this for _each_ line
-                            // remove older points using datastore.filter instead of saving the whole array
-                            const lineCounts = {}
-                            const _msg = datastore.get(node.id) || []
-
-                            // determine which message objects to keep (latest maxPoints per label)
-                            const keepIndexes = []
-                            let doFiltering = false
-                            for (let i = _msg.length - 1; i >= 0; i--) {
-                                const m = _msg[i]
-                                const label = m.topic
-                                lineCounts[label] = lineCounts[label] || 0
-                                if (lineCounts[label] < maxPoints) {
-                                    keepIndexes[i] = true
-                                    lineCounts[label]++
-                                } else {
-                                    doFiltering = true
-                                }
-                            }
-
-                            // filter the datastore to only keep the selected messages
-                            if (doFiltering) {
-                                datastore.filter(base, node, (m, i) => {
-                                    return keepIndexes[i]
-                                })
-                            }
+                            datastore.keepLatestPerTopic(base, node, maxPoints)
                         }
 
                         if (config.xAxisType === 'time' && config.removeOlder && config.removeOlderUnit) {

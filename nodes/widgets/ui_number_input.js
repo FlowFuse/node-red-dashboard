@@ -33,6 +33,18 @@ module.exports = function (RED) {
                         // dynamically set "label" property
                         statestore.set(group.getBase(), node, msg, 'label', updates.label)
                     }
+                    if (typeof updates.min !== 'undefined') {
+                        // dynamically set "min" property
+                        statestore.set(group.getBase(), node, msg, 'min', updates.min)
+                    }
+                    if (typeof updates.max !== 'undefined') {
+                        // dynamically set "max" property
+                        statestore.set(group.getBase(), node, msg, 'max', updates.max)
+                    }
+                    if (typeof updates.step !== 'undefined') {
+                        // dynamically set "step" property
+                        statestore.set(group.getBase(), node, msg, 'step', updates.step)
+                    }
                     if (typeof updates.clearable !== 'undefined') {
                         // dynamically set "clearable" property
                         statestore.set(group.getBase(), node, msg, 'clearable', updates.clearable)

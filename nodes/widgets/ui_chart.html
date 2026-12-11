@@ -177,24 +177,11 @@
 
                 $('.red-ui-tray-toolbar').append(clearHistoryBtn)
 
-                // if this groups parent is a subflow template, set the node-config-input-width and node-config-input-height up
-                // as typedInputs and hide the elementSizer (as it doesn't make sense for subflow templates)
-                if (RED.nodes.subflow(this.z)) {
-                    // change inputs from hidden to text & display them
-                    $('#node-input-width').attr('type', 'text')
-                    $('#node-input-height').attr('type', 'text')
-                    $('div.form-row.nr-db-ui-element-hide-in-subflow').hide()
-                    $('div.form-row.nr-db-ui-element-show-in-subflow').show()
-                } else {
-                    // not in a subflow, use the elementSizer
-                    $('div.form-row.nr-db-ui-element-hide-in-subflow').show()
-                    $('div.form-row.nr-db-ui-element-show-in-subflow').hide()
-                    $('#node-input-size').elementSizer({
-                        width: '#node-input-width',
-                        height: '#node-input-height',
-                        group: '#node-input-group'
-                    })
-                }
+                $('#node-input-size').ffElementSizer({
+                    width: '#node-input-width',
+                    height: '#node-input-height',
+                    group: '#node-input-group'
+                })
 
                 // use jQuery UI tooltip to convert the plain old title attribute to a nice tooltip
                 $('.ui-node-popover-title').tooltip({
@@ -220,8 +207,9 @@
                     } else {
                         $('#x-axis-format').hide()
                     }
-                    // default for most: hide the bins
+                    // default for most: hide the x-axis min/max & bins
                     $('#node-container-xAxisBins').hide()
+                    $('#node-container-bins').hide()
 
                     if (value === 'radial') {
                         // hide irrelevant fields
@@ -233,11 +221,16 @@
                         $('#node-container-yAxisLabel').show()
                         // show the options to configure the histogram bins
                         $('#node-container-xAxisBins').show()
+                        $('#node-container-bins').show()
                     } else {
                         // make sure they're shown
                         $('#node-container-xAxisLabel').show()
                         $('#node-container-yAxisLabel').show()
                         $('#y-axis-show').show()
+                        if (value === 'linear') {
+                            // allow optional fixed min/max limits for a linear x-axis
+                            $('#node-container-xAxisBins').show()
+                        }
                     }
 
                     // update the series types allowed
@@ -502,21 +495,12 @@
         <label for="node-input-group"><i class="fa fa-table"></i> <span data-i18n="ui-chart.label.group"></span></label>
         <input type="text" id="node-input-group">
     </div>
-    <div class="form-row nr-db-ui-element-hide-in-subflow">
+    <div class="form-row">
         <label><i class="fa fa-object-group"></i> <span data-i18n="ui-base.label.size">Size</label>
-        <button class="editor-button" id="node-input-size"></button>
-    </div>
-    <div class="form-row nr-db-ui-element-show-in-subflow">
-        <label><i class="fa fa-arrows-h"></i> <span data-i18n="ui-base.label.width">Width</label>
         <input type="hidden" id="node-input-width">
-    </div>
-    <div class="form-row nr-db-ui-element-show-in-subflow">
-        <label><i class="fa fa-arrows-v"></i> <span data-i18n="ui-base.label.height">Height</label>
         <input type="hidden" id="node-input-height">
-    </div>
-    <div class="form-row nr-db-ui-element-show-in-subflow">
-        <label><i class="fa fa-arrows"></i> <span data-i18n="ui-base.label.order">Order</label>
-        <input type="text" id="node-input-order">
+        <input type="hidden" id="node-input-order">
+        <button class="editor-button" id="node-input-size"></button>
     </div>
     <div class="form-row">
         <label for="node-input-label"><i class="fa fa-i-cursor"></i> <span data-i18n="ui-chart.label.label"></span></label>
@@ -617,11 +601,13 @@
         <input type="text" id="node-input-xAxisLabel">
     </div>
     <div class="form-row" id="node-container-xAxisBins">
-        <label id="y-label-show" for="node-input-ymin" data-i18n="ui-chart.label.xAxis"></label>
+        <label for="node-input-xmin" data-i18n="ui-chart.label.xAxis"></label>
         <label for="node-input-xmin" style="width:auto" data-i18n="ui-chart.label.min"></label>
         <input type="text" id="node-input-xmin" style="width:92px">
-        <label for="node-input-bins" style="width:auto; margin-left:20px;" data-i18n="ui-chart.label.bins"></label>
-        <input type="text" id="node-input-bins" style="width:92px">
+        <span id="node-container-bins">
+            <label for="node-input-bins" style="width:auto; margin-left:20px;" data-i18n="ui-chart.label.bins"></label>
+            <input type="text" id="node-input-bins" style="width:92px">
+        </span>
         <label for="node-input-xmax" style="width:auto; margin-left:20px;" data-i18n="ui-chart.label.max"></label>
         <input type="text" id="node-input-xmax" style="width:92px">
     </div>

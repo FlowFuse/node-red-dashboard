@@ -46,7 +46,7 @@ module.exports = function (RED) {
                     if (msg.playback === 'play') {
                         const lastMsg = datastore.get(node.id)
                         // TODO zou eigenlijk de last message met een payload moeten zijn.
-                        const src = lastMsg?.payload || config.src
+                        const src = lastMsg?.payload || statestore.getProperty(node.id, 'src') || config.src
                         if (typeof src !== 'string' || src.trim() === '') {
                             node.warn('Cannot play audio when no source has been specified')
                         }

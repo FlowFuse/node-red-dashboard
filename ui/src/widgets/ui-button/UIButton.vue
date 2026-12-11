@@ -23,6 +23,8 @@
 import DOMPurify from 'dompurify'
 import { mapState } from 'vuex' // eslint-disable-line import/order
 
+import { uiAction } from '../../util/ui-action.js'
+
 export default {
     name: 'DBUIButton',
     inject: ['$socket', '$dataTracker'],
@@ -85,6 +87,7 @@ export default {
             const msg = this.messages[this.id] || {}
             msg._event = evt
             this.$socket.emit('widget-action', this.id, msg)
+            uiAction(this, this.props.payloadType, this.props.payload)
         },
         pointerdown: function ($evt) {
             if (!this.props.enablePointerdown) {
@@ -147,6 +150,24 @@ export default {
 </script>
 
 <style>
+.nrdb-ui-button .v-btn__content {
+    white-space: normal;
+    overflow-wrap: normal;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.nrdb-ui-button {
+    container-type: inline-size;
+}
+
+.nrdb-ui-button .v-btn {
+    padding-inline: clamp(4px, 5cqi, 16px);
+}
+
 .nrdb-ui-button--icon .v-btn__append {
     margin-left: 0;
     margin-inline: initial;

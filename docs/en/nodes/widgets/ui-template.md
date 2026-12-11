@@ -38,6 +38,17 @@ Provide custom JS and HTML (including any [Vuetify components](https://vuetifyjs
 
 <DynamicPropsTable/>
 
+## Code Editor
+
+When Node-RED uses its default Monaco code editor, the template editor understands Vue templates:
+
+- Vue syntax is highlighted, including directives (`v-if`, `v-for`, ...), bindings (`:prop`), events (`@click`), slots (`#activator`) and `{{ }}` expressions, which are highlighted as JavaScript.
+- Typing `<v-` suggests Vuetify components. Inside a Vuetify tag, you get suggestions for its props, bound props (`:`), events (`@`) and, on a `<template>` inside a component, that component's slots (`#`). Props with a fixed set of values, such as `variant`, suggest those values.
+- Hovering over a Vuetify component, prop, event or slot shows its type, default and description, with a link to the Vuetify API docs.
+- With a Node-RED version that supports code in `<script>` and `<style>` blocks, you also get JavaScript completion, hover information, parameter hints and error checking inside `<script>`, and CSS completion, checking and colour previews inside `<style>`. `this` knows your component's `data`, `computed` and `methods`, as well as what Dashboard adds, such as `this.send()`, `this.msg` and `this.$socket`.
+
+The component information matches the version of Vuetify that ships with the Dashboard and is loaded from Node-RED itself, so it works offline. Editors using ACE keep the plain HTML mode.
+
 ## Writing Custom Widgets
 
 UI Template will parse different tags and render them into Dashboard. The available tags are:
@@ -45,6 +56,24 @@ UI Template will parse different tags and render them into Dashboard. The availa
 - `<template>` - Any HTML code in here will be rendered into the Dashboard.
 - `<script>` - Any JavaScript code in here will be executed when the widget is loaded. You can also [define a full VueJS component](#building-full-vue-components) here.
 - `<style>` - Any CSS code in here will be injected into the Dashboard.
+
+::: warning
+Styles are injected into the `<head>` of the Dashboard page and apply globally, not just to this widget. The `scoped` attribute (`<style scoped>`) is ignored. To avoid affecting other widgets, give your elements a unique class name or id and prefix your CSS selectors with it.
+:::
+
+For example, to namespace your classes:
+
+```html
+<template>
+    <div class="my-widget">
+        <div class="band">Hello</div>
+    </div>
+</template>
+
+<style>
+.my-widget .band { background: lightblue; }
+</style>
+```
 
 ### Working with Variables
 
