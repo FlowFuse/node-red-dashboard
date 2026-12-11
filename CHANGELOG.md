@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.39.1](https://github.com/FlowFuse/node-red-dashboard/compare/v1.39.0...v1.39.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* align number input icon rendering ([#2153](https://github.com/FlowFuse/node-red-dashboard/issues/2153)) ([22d4476](https://github.com/FlowFuse/node-red-dashboard/commit/22d4476b958405819ddcc23d7e2e0ef74b1f740d))
+* apply histogramBins defaults and lower clamp in histogramBinIndex ([#2422](https://github.com/FlowFuse/node-red-dashboard/issues/2422)) ([ad0cf28](https://github.com/FlowFuse/node-red-dashboard/commit/ad0cf281ff9201d8db8a5c65581b42d84372fc51))
+* **ui-audio:** use dynamically set source in player and warning ([#2424](https://github.com/FlowFuse/node-red-dashboard/issues/2424)) ([e9674da](https://github.com/FlowFuse/node-red-dashboard/commit/e9674da708fb5f9583456742aa7de6ec0ac44f48))
+* **ui-form:** submit null instead of 0 for empty number fields ([#2421](https://github.com/FlowFuse/node-red-dashboard/issues/2421)) ([9697d53](https://github.com/FlowFuse/node-red-dashboard/commit/9697d53b762b5d254527c7026fd583392ac2a04d))
+* **ui-number-input:** persist msg.ui_update min, max and step server-side ([#2460](https://github.com/FlowFuse/node-red-dashboard/issues/2460)) ([0d61f1a](https://github.com/FlowFuse/node-red-dashboard/commit/0d61f1a5ebb9d5bf770aa4141caf28b7c4ba8149))
+* **ui-switch:** honour msg.ui_update.passthru and decouple on the server ([#2456](https://github.com/FlowFuse/node-red-dashboard/issues/2456)) ([2391318](https://github.com/FlowFuse/node-red-dashboard/commit/239131839b51a20b9db96714bb999697e319c347))
+
 ## [1.39.0](https://github.com/FlowFuse/node-red-dashboard/compare/v1.38.0...v1.39.0) (2026-12-07)
 
 
