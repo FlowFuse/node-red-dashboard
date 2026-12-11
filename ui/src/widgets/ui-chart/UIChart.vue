@@ -11,8 +11,11 @@ import * as echarts from 'echarts'
 import { shallowRef } from 'vue'
 import { mapState } from 'vuex'
 
+import { resolveThemeColorToRgb } from '../../util.mjs'
+
 import axisHelper from './helpers/axis.helper'
 import chartJStoECharts from './helpers/chartJsToECharts.js'
+import { histogramBinIndex, histogramBins } from './helpers/histogram.helper'
 import * as pieCharts from './helpers/pie.helper'
 
 export default {
@@ -34,7 +37,7 @@ export default {
             },
             chartUpdateDebounceTimeout: null,
             tooltipDataset: [],
-            dynamicChartOptions: [], // an array of chart options updates received this session
+            mergedChartOptions: null, // the merged set of all ui_update.chartOptions passed in
             resizeObserver: null
         }
     },
@@ -160,6 +163,8 @@ export default {
 
         // merge in any updates provided via ui_update.chartOptions
         const chartOptions = this.chartOptions
+        // save in mergedChartOptions so they can be re-applied later if necessary
+        this.mergedChartOptions = chartOptions
         if (chartOptions) {
             // pass the options to the chart
             chart.setOption(chartOptions)
@@ -189,12 +194,13 @@ export default {
                 return
             }
             if (updates.chartOptions) {
+                // updates.chartOptions contains the full set of all options applied
+                // save them in case we have to re-apply
+                this.mergedChartOptions = updates.chartOptions
                 // merge the updates into the chart
                 if (this.chart) {
                     this.chart.setOption(updates.chartOptions)
                 }
-                // add these options to the array of previous updates received this session
-                this.dynamicChartOptions.push(updates.chartOptions)
             }
         },
         generateChartOptions () {
@@ -215,6 +221,8 @@ export default {
                 if (this.props.textColorDefault !== undefined) {
                     if (this.props.textColorDefault === false) {
                         textColor = this.props.textColor[0]
+                    } else if (this.$vuetify.theme.current.dark) {
+                        textColor = resolveThemeColorToRgb(this.$refs.chart, 'on-group-background', { fallback: textColor })
                     }
                 }
             }
@@ -222,6 +230,8 @@ export default {
                 if (this.props.gridColorDefault !== undefined) {
                     if (this.props.gridColorDefault === false) {
                         gridColor = this.props.gridColor[0]
+                    } else if (this.$vuetify.theme.current.dark) {
+                        gridColor = resolveThemeColorToRgb(this.$refs.chart, 'on-group-background', { alpha: 0.12, fallback: gridColor })
                     }
                 }
             }
@@ -352,6 +362,17 @@ export default {
                     // Default y-max when no data is present
                     options.yAxis.max = 1
                 }
+                // Apply x-axis limits (only supported for a linear x-axis)
+                if (this.props.xAxisType === 'linear') {
+                    const xmin = parseFloat(this.props.xmin)
+                    const xmax = parseFloat(this.props.xmax)
+                    if (!isNaN(xmin)) {
+                        options.xAxis.min = xmin
+                    }
+                    if (!isNaN(xmax)) {
+                        options.xAxis.max = xmax
+                    }
+                }
                 // ensure that vertical grid lines correspond to data points in a line chart of type category
                 if (this.chartType === 'line' && this.props.xAxisType === 'category') {
                     options.xAxis.boundaryGap = false
@@ -406,9 +427,14 @@ export default {
             }
         },
         onMsgInput (msg) {
+            // The server marks messages that carry no chart data. Dynamic updates are handled separately.
+            if (msg._datapoint === null) {
+                return
+            }
             // ignore if payload is empty and msg is not an array (on loading it can be an array)
             // ui_update messages are handled by OnDynamicProperties
-            if (msg.payload !== undefined || Array.isArray(msg)) {
+            // a msg without payload is still data when the server computed a y value for it (y set to a msg property)
+            if (msg.payload !== undefined || Array.isArray(msg) || (msg._datapoint && msg._datapoint.y !== undefined)) {
                 if (Array.isArray(msg.payload) && !msg.payload.length) {
                     // clear the chart if msg.payload = [] is received
                     this.clearChart()
@@ -428,15 +454,11 @@ export default {
                     // Also re-apply if this is a radial (pie or doughnut) chart as the radius for these are re-calculated
                     // when adding data, which may remove any radius applied via msg.ui_update.
                     if (this.chart.getOption().series.length > seriesCount || this.props.xAxisType === 'radial') {
-                        // update the chart first from options applied in previous sessions
-                        const chartOptions = this.chartOptions
+                        // re-apply chart options previously passed in
+                        const chartOptions = this.mergedChartOptions
                         if (chartOptions) {
                             this.chart.setOption(chartOptions)
                         }
-                        // then from this session
-                        this.dynamicChartOptions.forEach((options) => {
-                            this.chart.setOption(options)
-                        })
                     }
                 }
             }
@@ -509,17 +531,17 @@ export default {
             // determine what type of msg we have
             if (Array.isArray(msg) && msg.length > 0) {
                 // we have received an array of messages (loading from stored history)
-                msg.forEach((m, i) => {
-                    const p = m.payload
-                    const d = m._datapoint // server-side we compute a chart friendly format
-                    const label = d.category
-                    if (label !== null && label !== undefined) {
-                        this.addPoints(p, d, label, options)
-                    }
+                msg.forEach((m) => {
+                    const datapoints = Array.isArray(m._datapoint) ? m._datapoint : [m._datapoint]
+                    datapoints.forEach((d) => {
+                        const label = d.category
+                        if (label !== null && label !== undefined) {
+                            this.addPoints(m.payload, d, label, options)
+                        }
+                    })
                 })
-            } else if (Array.isArray(payload) && msg.payload.length > 0) {
-                // we have received a message with an array of data points
-                // and should append each of them
+            } else if (Array.isArray(payload) && msg.payload.length > 0 && Array.isArray(msg._datapoint)) {
+                // array of points (a single _datapoint means y came from a msg property). Append each of them.
                 payload.forEach((p, i) => {
                     const d = msg._datapoint ? msg._datapoint[i] : null // server-side we compute a chart friendly format where required
                     const label = d.category
@@ -527,8 +549,8 @@ export default {
                         this.addPoints(p, d, label, options)
                     }
                 })
-            } else if (payload !== null && payload !== undefined) {
-                // we have a single payload value and should append it to the chart
+            } else if ((payload !== null && payload !== undefined) || (payload === undefined && msg._datapoint && !Array.isArray(msg._datapoint) && msg._datapoint.y !== undefined)) {
+                // we have a single payload value (or a y value taken from a msg property) and should append it to the chart
                 if (Array.isArray(msg._datapoint)) {
                     // single message has multiple datapoints to render (e.g. when Series is set to JSON)
                     msg._datapoint.forEach((d) => {
@@ -630,7 +652,7 @@ export default {
                         top: this.hasTitle ? 40 : 0, // account for the title
                         itemStyle: {
                             borderWidth: 2,
-                            borderColor: '#fff'
+                            borderColor: resolveThemeColorToRgb(this.$refs.chart, 'group-background', { fallback: '#fff' })
                         }
                     }
                     if (this.props.showLegend) {
@@ -813,24 +835,7 @@ export default {
                 return []
             }
             // given the x-min, x-max and number of bins (bins), calculate the bins
-            const bins = []
-
-            if (this.props.xAxisType === 'bins') {
-                const minX = this.props.xmin || 0
-                const maxX = this.props.xmax || 100
-                const numBins = this.props.bins || 10
-                const binSize = (maxX - minX) / numBins
-                for (let i = 0; i < numBins; i++) {
-                    const min = minX + (i * binSize)
-                    const max = minX + ((i + 1) * binSize)
-                    bins.push({
-                        label: `${min}-${max}`,
-                        min,
-                        max,
-                        count: 0
-                    })
-                }
-            }
+            const bins = this.props.xAxisType === 'bins' ? histogramBins(this.props) : []
             this.histogram.labels = bins.map(b => b.label)
             return bins
         },
@@ -839,8 +844,7 @@ export default {
          */
         getBinIndex (bins, datapoint) {
             if (this.props.xAxisType === 'bins') {
-                const binSize = Math.floor((this.props.xmax - this.props.xmin) / this.props.bins)
-                return Math.min(Math.floor((datapoint.x - this.props.xmin) / binSize), bins.length - 1)
+                return histogramBinIndex(this.props, bins, datapoint)
             } else {
                 const xIndex = this.histogram.labels.indexOf(datapoint.x)
                 return xIndex

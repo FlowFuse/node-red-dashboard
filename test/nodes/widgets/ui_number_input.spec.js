@@ -1,6 +1,8 @@
 const helper = require('node-red-node-test-helper')
 const should = require('should')
 
+const statestore = require('../../../nodes/store/state.js')
+
 // load test 1 standard test data (base, page, group, theme, slider)
 // eslint-disable-next-line no-unused-vars
 const { testData1 } = require('../fixtures/index.js')
@@ -17,6 +19,7 @@ describe('ui-number-input node', function () {
 
     afterEach(function (done) {
         helper.unload()
+        statestore.reset('node-ui-number-input')
         helper.stopServer(done)
     })
 
@@ -136,6 +139,25 @@ describe('ui-number-input node', function () {
             tNode.receive({
                 payload: 'a'
             })
+        })
+    })
+
+    it('should persist msg.ui_update min, max and step in the state store', async function () {
+        await helper.load(nodeImports, flow)
+        verifyFlowLoaded(helper, flow)
+
+        await new Promise((resolve, reject) => {
+            helper.getNode('helper-node-complete').on('input', () => {
+                try {
+                    statestore.getProperty('node-ui-number-input', 'min').should.equal(5)
+                    statestore.getProperty('node-ui-number-input', 'max').should.equal(50)
+                    statestore.getProperty('node-ui-number-input', 'step').should.equal(5)
+                    resolve()
+                } catch (err) {
+                    reject(err)
+                }
+            })
+            helper.getNode('node-ui-number-input').receive({ payload: 10, ui_update: { min: 5, max: 50, step: 5 } })
         })
     })
 })

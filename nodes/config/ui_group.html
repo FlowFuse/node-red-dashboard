@@ -10,21 +10,25 @@
             width: { value: 6 },
             height: { value: 1 },
             order: { value: -1 },
-            showTitle: { value: true }, // show title on group card
+            // Keep legacy values on import and leave an absent showTitle unset for migration.
+            disp: { value: undefined },
+            showTitle: { value: undefined },
             className: { value: '' },
             visible: { value: true },
             disabled: { value: false },
-            groupType: { value: 'default' }
+            groupType: { value: 'default' },
+            keepLoaded: { value: false },
+            tab: { value: '' }
         },
         label: function () {
             const page = RED.nodes.node(this.page)?.name || ''
             return `[${page}] ${this.name}` || 'UI Group'
         },
         oneditprepare: function () {
-            if (this.disp) {
-                this.showTitle = this.disp
+            if (this.showTitle === undefined && 'disp' in this) {
+                $('#node-config-input-showTitle').prop('checked', this.disp ?? true)
             }
-            $('#node-config-input-size').elementSizer({
+            $('#node-config-input-size').ffElementSizer({
                 width: '#node-config-input-width',
                 height: '#node-config-input-height',
                 auto: false
@@ -47,7 +51,51 @@
                 $('#node-config-input-disabled').val('true')
             }
 
-            $('#node-config-input-groupType').val(this.groupType || 'default')
+            $('#node-config-input-groupType').on('change', function () {
+                if ($(this).val() === 'dialog') {
+                    $('#node-config-row-keepLoaded').show()
+                } else {
+                    $('#node-config-row-keepLoaded').hide()
+                }
+            })
+            $('#node-config-input-groupType').val(this.groupType || 'default').trigger('change')
+
+            let selectedTab = this.tab || ''
+            const renderTabs = function () {
+                const page = RED.nodes.node($('#node-config-input-page').val())
+                const tabs = page?.tabs || []
+                const select = $('#node-config-input-tab').empty()
+
+                const noTab = page?.untabbedGroups === 'above' ? 'noTabAbove' : 'noTab'
+                $('<option>')
+                    .val('')
+                    .text(RED._('@flowfuse/node-red-dashboard/ui-group:ui-group.label.' + noTab))
+                    .appendTo(select)
+                tabs.forEach(function (tab) {
+                    $('<option>')
+                        .val(tab.id)
+                        .text(tab.name)
+                        .appendTo(select)
+                })
+
+                if (tabs.some((tab) => tab.id === selectedTab)) {
+                    select.val(selectedTab)
+                } else {
+                    select.val('')
+                }
+
+                if (page?.layout === 'tabs') {
+                    $('#node-config-row-tab').show()
+                } else {
+                    $('#node-config-row-tab').hide()
+                }
+            }
+
+            $('#node-config-input-tab').on('change', function () {
+                selectedTab = $(this).val()
+            })
+            $('#node-config-input-page').on('change', renderTabs)
+            renderTabs()
         },
         oneditsave: function () {
             // convert string to boolean
@@ -78,12 +126,21 @@
         <label for="node-config-input-page"><i class="fa fa-bookmark"></i> <span data-i18n="ui-group.label.page"></label>
         <input type="text" id="node-config-input-page">
     </div>
+    <div class="form-row" id="node-config-row-tab">
+        <label for="node-config-input-tab"><i class="fa fa-folder-o"></i> <span data-i18n="ui-group.label.tab"></span></label>
+        <select id="node-config-input-tab" style="width: 70%;"></select>
+    </div>
     <div class="form-row">
         <label for="node-config-input-groupType"><i class="fa fa-window-restore"></i> <span data-i18n="ui-group.label.type"></label>
         <select id="node-config-input-groupType" style="width: 70%;">
             <option value="default" data-i18n="ui-group.label.typeDefault"></option>
             <option value="dialog" data-i18n="ui-group.label.typeDialog"></option>
         </select>
+    </div>
+    <div class="form-row" id="node-config-row-keepLoaded">
+        <input style="margin:8px 0 10px 102px; width:20px;" type="checkbox" id="node-config-input-keepLoaded">
+        <label style="width:auto" for="node-config-input-keepLoaded"><span data-i18n="ui-group.label.keepLoaded"></span></label>
+        <div class="nrdb2-layout-helptext" style="margin-left: 102px; max-width: 320px;" data-i18n="ui-group.label.keepLoadedTip"></div>
     </div>
     <div class="form-row">
         <label for="node-config-input-size"><i class="fa fa-arrows-h"></i> <span data-i18n="ui-group.label.size"></label>
