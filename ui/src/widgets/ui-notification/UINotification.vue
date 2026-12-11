@@ -91,6 +91,10 @@ export default {
             return this.getProperty('allowDismiss')
         },
         progressColor () {
+            const dynamic = this.getProperty('progressColor')
+            if (dynamic) {
+                return dynamic
+            }
             return this.messages[this.id]?.color || (this.props.colorDefault ? 'primary' : this.color)
         },
         color () {
@@ -157,6 +161,7 @@ export default {
             this.updateDynamicProperty('allowConfirm', updates.allowConfirm)
             this.updateDynamicProperty('allowDismiss', updates.allowDismiss)
             this.updateDynamicProperty('color', updates.color)
+            this.updateDynamicProperty('progressColor', updates.progressColor)
             this.updateDynamicProperty('confirmText', updates.confirmText)
             this.updateDynamicProperty('dismissText', updates.dismissText)
             this.updateDynamicProperty('displayTime', updates.displayTime)
