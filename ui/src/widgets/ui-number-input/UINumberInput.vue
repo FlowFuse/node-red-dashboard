@@ -151,7 +151,9 @@ export default {
     watch: {
         rangeAndStep: {
             handler () {
-                if (this.value) {
+                // 0 is a stored number. A truthiness check skips it, so a new min/max
+                // neither clamps the field nor emits widget-change.
+                if (typeof this.value === 'number' && !Number.isNaN(this.value)) {
                     if (this.value < this.min) {
                         this.value = this.min
                     } else if (this.value > this.max) {
