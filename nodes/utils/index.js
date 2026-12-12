@@ -15,12 +15,11 @@ function asyncEvaluateNodeProperty (RED, value, type, node, msg) {
 }
 
 async function appendTopic (RED, config, wNode, msg) {
-    // populate topic if the node specifies one
-    msg.topic = await getTopic(RED, config, wNode, msg)
-
-    // ensure we have a topic property in the msg, even if it's an empty string
-    if (!('topic' in msg)) {
-        msg.topic = ''
+    // Populate topic only when this node defines one. getTopic returns undefined
+    // otherwise, and assigning that would erase a topic already on the message.
+    const topic = await getTopic(RED, config, wNode, msg)
+    if (topic !== undefined || !('topic' in msg)) {
+        msg.topic = topic
     }
 
     return msg
