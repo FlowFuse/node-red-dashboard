@@ -68,7 +68,7 @@ You can also send a single piece of data to append to the existing table, in thi
 }
 ```
 
-### Updating Rows <AddedIn version="1.37.0" />
+### Updating Rows <AddedIn version="1.40.0" />
 
 When "Action" is set to "Append", you can also update rows that are already in the table, without needing to send the full table again. To do this, set the "Unique Key" property to the name of a property that uniquely identifies each row, e.g. `id`.
 

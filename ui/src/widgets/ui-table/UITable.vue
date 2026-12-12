@@ -48,7 +48,7 @@
 <script>
 
 import UITableCell from './UITableCell.vue'
-import { mergeRows } from './helpers/rows.helper.js'
+import { mergeRows, remapSelection } from './helpers/rows.helper.js'
 
 import { mapState } from 'vuex' // eslint-disable-line import/order
 
@@ -175,13 +175,10 @@ export default {
             const value = this.formatPayload(msg?.payload)
             if (this.props.action === 'append') {
                 if (value && value?.length > 0) {
-                    // rows updated via the unique key keep their position, so a clicked
-                    // row stays selected when it is replaced by an updated version
-                    const selectedIndex = this.selected ? (this.localData || []).indexOf(this.selected) : -1
                     this.localData = mergeRows(this.localData, value, this.props.uniqueKey)
-                    if (selectedIndex >= 0) {
-                        this.selected = this.localData[selectedIndex]
-                    }
+                    // rows updated via the unique key are new objects, so point the selection
+                    // at the updated rows to keep them selected (in "click" and "checkbox" mode)
+                    this.selected = remapSelection(this.selected, this.localData, this.props.uniqueKey)
                 } else {
                     this.localData = value
                 }
