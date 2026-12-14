@@ -106,5 +106,5 @@ dashboard: {
 ```
 
 ::: warning
-The header is read as sent, so only set this when your proxy overwrites it. If the proxy appends to `x-forwarded-for` (as NGINX's `$proxy_add_x_forwarded_for` does), or Node-RED can be reached without going through the proxy, clients can set their own `socketIp`. Treat it as a value for logging, not an authorization boundary.
+Clients can send this header themselves. Only use a header your proxy always replaces, and make sure Node-RED can only be reached through the proxy. Use `socketIp` for logging, not for access control.
 :::
