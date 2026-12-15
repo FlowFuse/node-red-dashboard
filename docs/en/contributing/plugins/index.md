@@ -29,6 +29,12 @@ _Screenshot of an example "Client Data" tab_
 
 In the above screenshot we can see that the core Dashboard code appends the "Socket ID" data, and we are also running with the FlowFuse Authentication plugin which appends any information about a logged in FlowFuse user when using the dashboard.
 
+### Socket Authentication
+
+Every SocketIO connection needs a single-use `connectionToken`, which Dashboard adds to `socketio.auth` in the `_setup` response. A connection without a valid connection token is refused, so a custom client must call `_setup` before each connection.
+
+Anything a plugin returns in `socketio.auth` from `onSetup` is kept on the server against that connection token, and is what `conn.handshake.auth` contains in later hooks. It is stored as JSON, so it must be JSON-serialisable. Values a client sends in the handshake `auth` are discarded.
+
 ## Plugin Structure
 
 Let's take a quick example to give an overview of the structure of a Dashboard plugin:
