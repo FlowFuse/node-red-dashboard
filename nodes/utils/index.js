@@ -65,45 +65,44 @@ function matchesClient (conn, msg) {
 }
 
 /**
- * Adds socket/client data to a msg payload, if enabled
+ * Adds socket/client data to a msg payload, if enabled. Any _client the client sent is removed.
  *
  */
 function addConnectionCredentials (RED, msg, conn, config) {
-    if (config.includeClientData) {
-        // Add _client to each element
-        const addClientData = (item) => {
-            if (!item._client) {
-                item._client = {}
-            }
-            RED.plugins.getByType('node-red-dashboard-2').forEach(plugin => {
-                if (plugin.hooks?.onAddConnectionCredentials && item) {
-                    item = plugin.hooks.onAddConnectionCredentials(conn, item)
-                }
-            })
-            item._client = {
-                ...item._client,
-                ...{
-                    socketId: conn.id,
-                    socketIp: conn.handshake?.address,
-                    clientId: normalizeClientId(conn.handshake?.query?.clientId)
-                }
-            }
+    const addClientData = (item) => {
+        // _client is only ever set here, so drop whatever the client sent
+        delete item._client
+        if (!config.includeClientData) {
             return item
         }
-
-        // Handle arrays and nested arrays
-        const processMsg = (data) => {
-            if (Array.isArray(data)) {
-                return data.map(item => processMsg(item))
-            } else if (typeof data === 'object' && data !== null) {
-                return addClientData(data)
+        item._client = {}
+        RED.plugins.getByType('node-red-dashboard-2').forEach(plugin => {
+            if (plugin.hooks?.onAddConnectionCredentials && item) {
+                item = plugin.hooks.onAddConnectionCredentials(conn, item)
             }
-            return data
+        })
+        item._client = {
+            ...item._client,
+            ...{
+                socketId: conn.id,
+                socketIp: conn.handshake?.address,
+                clientId: normalizeClientId(conn.handshake?.query?.clientId)
+            }
         }
-
-        msg = processMsg(msg)
+        return item
     }
-    return msg
+
+    // Handle arrays and nested arrays
+    const processMsg = (data) => {
+        if (Array.isArray(data)) {
+            return data.map(item => processMsg(item))
+        } else if (typeof data === 'object' && data !== null) {
+            return addClientData(data)
+        }
+        return data
+    }
+
+    return processMsg(msg)
 }
 
 function getThirdPartyWidgets (directory) {
