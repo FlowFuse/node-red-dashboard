@@ -1,6 +1,8 @@
 const helper = require('node-red-node-test-helper')
 const should = require('should')
 
+const statestore = require('../../../nodes/store/state.js')
+
 // load test 1 standard test data (base, page, group, theme, switch)
 const { testData1 } = require('../fixtures/index.js')
 const { verifyFlowLoaded } = require('../utils.js')
@@ -16,6 +18,7 @@ describe('ui-switch node', function () {
 
     afterEach(function (done) {
         helper.unload()
+        statestore.reset('node-ui-switch')
         helper.stopServer(done)
     })
 
@@ -226,5 +229,68 @@ describe('ui-switch node', function () {
                 payload: true
             })
         })
+    })
+
+    it('should not send on msg if passthru is disabled with msg.ui_update.passthru', async function () {
+        await helper.load(nodeImports, flow)
+
+        await new Promise((resolve, reject) => {
+            const sNode = helper.getNode('node-ui-switch')
+
+            let msgSent = false
+            helper.getNode('helper-node').on('input', () => {
+                msgSent = true
+            })
+            helper.getNode('helper-node-complete').on('input', () => {
+                setTimeout(() => {
+                    try {
+                        msgSent.should.be.false()
+                        resolve()
+                    } catch (err) {
+                        reject(err)
+                    }
+                }, 20)
+            })
+
+            sNode.receive({ payload: true, ui_update: { passthru: false } })
+        })
+    })
+
+    it('should send on msg if passthru is enabled with msg.ui_update.passthru', async function () {
+        const flow2 = flow.map((node) => {
+            return node.id === 'node-ui-switch' ? { ...node, passthru: false } : { ...node }
+        })
+        await helper.load(nodeImports, flow2)
+
+        await new Promise((resolve) => {
+            helper.getNode('helper-node').on('input', () => resolve())
+            helper.getNode('node-ui-switch').receive({ payload: true, ui_update: { passthru: true } })
+        })
+    })
+
+    it('should honour msg.ui_update.decouple when the switch is clicked', async function () {
+        const flow2 = flow.map((node) => {
+            return node.id === 'node-ui-switch' ? { ...node, passthru: false, decouple: false } : { ...node }
+        })
+        await helper.load(nodeImports, flow2)
+
+        const base = helper.getNode('config-ui-base')
+        const sNode = helper.getNode('node-ui-switch')
+        const widget = base.ui.widgets.get('node-ui-switch')
+
+        const synced = []
+        const origEmit = base.emit.bind(base)
+        base.emit = (event, ...args) => {
+            if (event === 'widget-sync:node-ui-switch') {
+                synced.push(event)
+            }
+            return origEmit(event, ...args)
+        }
+
+        await widget.hooks.beforeSend({ ui_update: { decouple: true } })
+        await widget.hooks.onChange.call(sNode, {}, true, { id: 'conn' }, 'node-ui-switch')
+
+        // decoupled: the state only changes once the flow feeds it back, so nothing is synced to other clients
+        synced.should.be.empty()
     })
 })

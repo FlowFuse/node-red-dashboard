@@ -72,7 +72,7 @@
         "vue": "^3.5.25"
     },
     "devDependencies": {
-        "@flowfuse/flow-renderer": "^0.5.0",
+        "@flowfuse/flow-renderer": "^0.6.0",
         "@mdi/font": "^7.4.47",
         "@types/node": "^22.3.0",
         "@typescript-eslint/eslint-plugin": "^8.72.1",

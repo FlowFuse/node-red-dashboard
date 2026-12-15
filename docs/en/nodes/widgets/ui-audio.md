@@ -26,7 +26,7 @@ controls:
         description: Allow control over whether or not the button is clickable.
 dynamic:
     Source:
-        payload: msg.ui_update.source
+        payload: msg.ui_update.src
         structure: ["String"]
     Autoplay:
         payload: msg.ui_update.autoplay

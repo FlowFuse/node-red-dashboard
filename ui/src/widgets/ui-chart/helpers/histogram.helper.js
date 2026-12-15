@@ -1,13 +1,18 @@
 // Bin edges for a histogram, and the index of one sample inside those bins.
 
-function histogramBins (props) {
-    const bins = []
+function resolveHistogramConfig (props) {
     const minX = props.xmin || 0
     // Numeric 0 is a valid maximum. Fall back only when the value is missing.
     const parsedMax = parseFloat(props.xmax)
     const maxX = Number.isNaN(parsedMax) ? 100 : parsedMax
     const numBins = props.bins || 10
     const binSize = (maxX - minX) / numBins
+    return { minX, maxX, numBins, binSize }
+}
+
+function histogramBins (props) {
+    const bins = []
+    const { minX, numBins, binSize } = resolveHistogramConfig(props)
     for (let i = 0; i < numBins; i++) {
         const min = minX + (i * binSize)
         const max = minX + ((i + 1) * binSize)
@@ -22,8 +27,9 @@ function histogramBins (props) {
 }
 
 function histogramBinIndex (props, bins, datapoint) {
-    const binSize = (props.xmax - props.xmin) / props.bins
-    return Math.min(Math.floor((datapoint.x - props.xmin) / binSize), bins.length - 1)
+    const { minX, binSize } = resolveHistogramConfig(props)
+    const index = Math.floor((datapoint.x - minX) / binSize)
+    return Math.max(0, Math.min(index, bins.length - 1))
 }
 
 export { histogramBins, histogramBinIndex }
