@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.1](https://github.com/FlowFuse/node-red-dashboard/compare/v1.40.0...v1.40.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* keep clientId on ui-control presence events ([#2471](https://github.com/FlowFuse/node-red-dashboard/issues/2471)) ([33e61a8](https://github.com/FlowFuse/node-red-dashboard/commit/33e61a8f0a008ab10d1ca6e084d34263384a4a29))
+
 ## [1.40.0](https://github.com/FlowFuse/node-red-dashboard/compare/v1.39.0...v1.40.0) (2026-12-15)
 
 
