@@ -136,6 +136,42 @@ describe('ui-control node', function () {
         })
     })
 
+    describe('client presence events', function () {
+        async function presenceEvents (includeClientData, clientId, socketId) {
+            const flow = [
+                control('ctl-presence', { events: 'clients', wires: [['helper-node']] }),
+                { id: 'helper-node', type: 'helper', z: 'tab-id' },
+                ...testFlow1.map(n => n.id === 'config-ui-base' ? { ...n, includeClientData } : n)
+            ]
+            await helper.load(nodeImports, flow)
+            const received = []
+            helper.getNode('helper-node').on('input', msg => received.push(msg))
+            const { uiShared } = helper.getNode('config-ui-base')
+            const onClientEvent = uiShared.clientStore.events.listeners('client').at(-1)
+            uiShared.connections[socketId] = { id: socketId, handshake: { address: '127.0.0.1', query: { clientId } } }
+            onClientEvent({ event: 'connected', clientId, socketId })
+            onClientEvent({ event: 'reconnected', clientId, socketId })
+            delete uiShared.connections[socketId]
+            onClientEvent({ event: 'gone', clientId })
+            await new Promise(resolve => setTimeout(resolve, 50))
+            return received
+        }
+
+        it('includes the clientId when "Include Client Data" is off', async function () {
+            const received = await presenceEvents(false, 'client-off', 'socket-off')
+            received.map(msg => msg.payload).should.eql(['client-connected', 'client-reconnected', 'client-gone'])
+            received.forEach(msg => should(msg._client).have.property('clientId', 'client-off'))
+            should(received[0]._client).eql({ clientId: 'client-off', socketId: 'socket-off' })
+        })
+
+        it('includes the clientId and connection data when "Include Client Data" is on', async function () {
+            const received = await presenceEvents(true, 'client-on', 'socket-on')
+            received.map(msg => msg.payload).should.eql(['client-connected', 'client-reconnected', 'client-gone'])
+            received.forEach(msg => should(msg._client).have.property('clientId', 'client-on'))
+            should(received[0]._client).have.properties({ socketId: 'socket-on', socketIp: '127.0.0.1' })
+        })
+    })
+
     describe('actions configured in the editor', function () {
         it('ignores the configured actions when using msg.payload', async function () {
             const node = control('ctl', {
