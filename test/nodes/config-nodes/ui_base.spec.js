@@ -64,16 +64,26 @@ describe('ui-base config node', function () {
             server?.close()
         })
 
-        // resolve the script URL the way a browser does and request it
-        async function loadScript (page) {
+        async function loadPage (page) {
             await helper.load(nodeImports, testFlow1)
             server = httpNode.listen(0)
-            const origin = `http://localhost:${server.address().port}`
-            const { data: html } = await axios.get(origin + page)
-            const base = html.match(/<base href="([^"]*)">/)?.[1] ?? ''
-            const src = html.match(/<script type="module"[^>]* src="([^"]+)"/)[1]
-            return axios.get(new URL(src, new URL(base, origin + page)).href)
+            const url = `http://localhost:${server.address().port}${page}`
+            const { data: html } = await axios.get(url)
+            return { url, html }
         }
+
+        // resolve the script URL the way a browser does and request it
+        async function loadScript (page) {
+            const { url, html } = await loadPage(page)
+            const src = html.match(/<script type="module"[^>]* src="([^"]+)"/)[1]
+            return axios.get(new URL(src, url).href)
+        }
+
+        // a <base> would also change how links and anchors in user templates resolve
+        it('should not add a <base> tag to a nested page', async function () {
+            const { html } = await loadPage('/ui/network/lan')
+            html.should.not.match(/<base/)
+        })
 
         for (const page of ['/ui/page1', '/ui/network/lan', '/ui/network/lan/1?a=b']) {
             it(`should load the app script when reloading ${page}`, async function () {

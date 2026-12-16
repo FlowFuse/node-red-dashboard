@@ -8,9 +8,7 @@ const routes = [
 ]
 
 const router = createRouter({
-    // pass the base explicitly: without it vue-router adopts the <base> tag that
-    // the server adds to nested pages (which only exists to resolve asset URLs)
-    history: createWebHistory('/'),
+    history: createWebHistory(),
     routes
 })
 

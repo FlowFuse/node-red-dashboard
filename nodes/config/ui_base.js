@@ -259,18 +259,18 @@ module.exports = function (RED) {
 
             uiShared.app.get(config.path + '/*', uiShared.httpMiddleware, (req, res, next) => {
                 const indexFile = path.join(__dirname, '../../dist/index.html')
-                // The build uses relative asset URLs, so a page whose path has more than one
-                // segment (e.g. /dashboard/network/lan) needs a <base> pointing back to the
-                // dashboard root. It is relative so that it also works behind a proxy.
-                const depth = req.path.slice(config.path.length).split('/').length - 1
-                if (depth < 2) {
+                // index.html refers to its assets relative to the dashboard root (./assets/...). For a page
+                // nested more than one level deep (e.g. /dashboard/network/lan), point them back up to the root.
+                // Kept relative so that httpNodeRoot and proxy prefixes keep working.
+                const levels = req.path.slice(config.path.length).split('/').length - 2
+                if (levels < 1) {
                     return res.sendFile(indexFile)
                 }
                 fs.readFile(indexFile, 'utf8', (err, html) => {
                     if (err) {
                         return next(err)
                     }
-                    res.type('html').send(html.replace('<head>', `<head><base href="${'../'.repeat(depth - 1)}">`))
+                    res.type('html').send(html.replace(/(\s(?:src|href)=["'])\.\//g, '$1' + '../'.repeat(levels)))
                 })
             })
 
