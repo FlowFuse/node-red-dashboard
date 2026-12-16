@@ -247,8 +247,14 @@ fetch('_setup')
                  * use redirect: 'manual' to stop any redirection to a login page in case it causes a CORS error
                  */
                 fetch('_setup', { redirect: 'manual', cache: 'no-cache' })
-                    .then(function (res) {
+                    .then(async function (res) {
                         const contentType = res.headers?.get('content-type')
+                        const isJson = contentType && contentType.includes('application/json')
+                        if (isJson && res.ok) {
+                            // each connection needs its own connection token, so use the auth from this fresh _setup
+                            const setup = await res.json()
+                            socket.auth = setup.socketio?.auth || {}
+                        }
                         /** If the content type is not application/json then likely it is a login request,
                          * or a failed redirection to login page, either of which would cause the websocket
                          * connect to fail, so reload the page in order to show the login request.
@@ -257,7 +263,7 @@ fetch('_setup')
                          * retryCount will still be 0 after first failure, so it will not force a page reload until
                          * it has failed 3 times
                          */
-                        if ((contentType && contentType.includes('application/json')) || retryCount < 2) {
+                        if ((isJson && res.ok) || retryCount < 2) {
                             tryConnect()
                         } else {
                             forcePageReload('Websocket pre-fetch failed')
