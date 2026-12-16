@@ -143,4 +143,62 @@ describe('utils', function () {
             should(utils.addConnectionCredentials(RED(), null, conn, { includeClientData: true })).be.null()
         })
     })
+
+    describe('addConnectionCredentials clientIpHeader', function () {
+        const makeRED = (dashboard, ui, plugins = []) => ({
+            plugins: { getByType: () => plugins },
+            settings: { dashboard, ui }
+        })
+        const makeConn = (headers = {}) => ({
+            id: 's1',
+            handshake: { address: '127.0.0.1', headers, query: {} }
+        })
+        const config = { includeClientData: true }
+        const ipFor = (RED, conn) => utils.addConnectionCredentials(RED, {}, conn, config)._client.socketIp
+        const xff = (value) => makeConn({ 'x-forwarded-for': value })
+        const withHeader = (name) => makeRED({ clientIpHeader: name })
+
+        it('uses the handshake address when no header is configured', function () {
+            ipFor(makeRED(), xff('1.2.3.4')).should.equal('127.0.0.1')
+        })
+        it('uses the first entry of the configured header', function () {
+            ipFor(withHeader('x-forwarded-for'), xff('1.2.3.4, 10.0.0.1')).should.equal('1.2.3.4')
+        })
+        it('matches the header name case-insensitively', function () {
+            ipFor(withHeader('X-Forwarded-For'), xff('1.2.3.4')).should.equal('1.2.3.4')
+        })
+        it('trims whitespace around the entry', function () {
+            ipFor(withHeader('x-forwarded-for'), xff(' 1.2.3.4 , 10.0.0.1')).should.equal('1.2.3.4')
+        })
+        it('uses the first value of a duplicated header', function () {
+            ipFor(withHeader('x-forwarded-for'), xff(['1.2.3.4', '5.6.7.8'])).should.equal('1.2.3.4')
+        })
+        it('falls back when the header is missing', function () {
+            ipFor(withHeader('cf-connecting-ip'), makeConn()).should.equal('127.0.0.1')
+        })
+        it('falls back when the header setting is not a string', function () {
+            ipFor(withHeader(true), xff('1.2.3.4')).should.equal('127.0.0.1')
+        })
+        it('falls back when the header is empty', function () {
+            ipFor(withHeader('x-forwarded-for'), xff('')).should.equal('127.0.0.1')
+        })
+        it('reads the legacy ui settings object', function () {
+            const RED = makeRED(undefined, { clientIpHeader: 'x-real-ip' })
+            ipFor(RED, makeConn({ 'x-real-ip': '1.2.3.4' })).should.equal('1.2.3.4')
+        })
+        it('keeps fields added by plugins', function () {
+            const plugin = {
+                hooks: {
+                    onAddConnectionCredentials: (conn, msg) => {
+                        msg._client.user = 'u'
+                        return msg
+                    }
+                }
+            }
+            const RED = makeRED({ clientIpHeader: 'x-forwarded-for' }, undefined, [plugin])
+            const msg = utils.addConnectionCredentials(RED, {}, xff('1.2.3.4'), config)
+            msg._client.user.should.equal('u')
+            msg._client.socketIp.should.equal('1.2.3.4')
+        })
+    })
 })
