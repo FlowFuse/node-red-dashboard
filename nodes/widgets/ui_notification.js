@@ -40,6 +40,10 @@ module.exports = function (RED) {
                             // dynamically set "color" property
                             statestore.set(ui, node, msg, 'color', updates.color)
                         }
+                        if (typeof updates.progressColor !== 'undefined') {
+                            // dynamically set "progressColor" property
+                            statestore.set(ui, node, msg, 'progressColor', updates.progressColor)
+                        }
                         if (typeof updates.confirmText !== 'undefined') {
                             // dynamically set "confirmText" property
                             statestore.set(ui, node, msg, 'confirmText', updates.confirmText)
