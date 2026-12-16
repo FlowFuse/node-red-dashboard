@@ -6,6 +6,7 @@ const axios = require('axios')
 
 const v = require('../../package.json').version
 const { createClientStore } = require('../store/clients.js')
+const { createConnectionTokenStore, connectionTokenMiddleware } = require('../store/connection-tokens.js')
 const datastore = require('../store/data.js')
 const statestore = require('../store/state.js')
 const { appendTopic, addConnectionCredentials, matchesClient, normalizeClientId, getThirdPartyWidgets, getFlowsUrl } = require('../utils/index.js')
@@ -62,6 +63,7 @@ module.exports = function (RED) {
         /** @type {Object.<string, Socket>} */
         connections: {},
         clientStore: createClientStore(),
+        connectionTokens: createConnectionTokenStore(),
         settings: {},
         contribs: {}
     }
@@ -100,6 +102,10 @@ module.exports = function (RED) {
             config.allowInstall = true
         }
 
+        if (!('allowDebugView' in config)) {
+            config.allowDebugView = true
+        }
+
         // The headerContent replaces the old (boolean) showPageTitle
         if (!('headerContent' in config)) {
             const showPageTitle = ('showPageTitle' in config) ? config.showPageTitle : true
@@ -114,6 +120,9 @@ module.exports = function (RED) {
         // expose these properties at runtime
         node.acceptsClientConfig = config.acceptsClientConfig // which node types can be scoped to a specific client
         node.includeClientData = config.includeClientData // whether to include client data in msg payloads
+
+        // the routes below are only registered once, so they read this setting on each request to follow re-deploys
+        uiShared.allowDebugView = config.allowDebugView
 
         // eventually check if we have routes used, so we can support multiple base UIs
         if (!uiShared.app) {
@@ -198,15 +207,27 @@ module.exports = function (RED) {
                         resp = { ...resp, ..._resp }
                     }
                 })
+                // A socket can only connect with a connection token issued here. The auth is kept against it on the
+                // server; it is added after the hooks as a plugin may have replaced the socketio object.
+                const auth = resp.socketio?.auth || {}
+                resp.socketio = { ...resp.socketio, auth: { ...auth, connectionToken: uiShared.connectionTokens.issue(auth) } }
+                res.set('Cache-Control', 'no-store')
                 return res.json(resp)
             })
 
-            // debugging endpoints
-            uiShared.app.get(config.path + '/_debug/datastore/:itemid', uiShared.httpMiddleware, (req, res) => {
+            // debugging endpoints, only available when the Debug View is allowed
+            const debugViewMiddleware = (req, res, next) => {
+                if (!uiShared.allowDebugView) {
+                    return res.sendStatus(404)
+                }
+                next()
+            }
+
+            uiShared.app.get(config.path + '/_debug/datastore/:itemid', uiShared.httpMiddleware, debugViewMiddleware, (req, res) => {
                 return res.json(datastore.get(req.params.itemid))
             })
 
-            uiShared.app.get(config.path + '/_debug/statestore/:itemid', uiShared.httpMiddleware, (req, res) => {
+            uiShared.app.get(config.path + '/_debug/statestore/:itemid', uiShared.httpMiddleware, debugViewMiddleware, (req, res) => {
                 return res.json(statestore.getAll(req.params.itemid))
             })
 
@@ -271,6 +292,9 @@ module.exports = function (RED) {
                 // store reference to the SocketIO Server
                 uiShared.ioServer = new Server(uiShared.httpServer, serverOptions)
                 uiShared.ioServer.setMaxListeners(0) // prevent memory leak warning // TODO: be more smart about this!
+
+                // always applied, whether or not a custom ioMiddleware is configured
+                uiShared.ioServer.use(connectionTokenMiddleware(uiShared.connectionTokens))
 
                 if (typeof uiShared.settings.ioMiddleware === 'function') {
                     uiShared.ioServer.use(uiShared.settings.ioMiddleware)

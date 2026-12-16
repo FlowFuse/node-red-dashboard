@@ -649,7 +649,7 @@ module.exports = function (RED) {
                         if (e.socketId) { client.socketId = e.socketId }
                         let msg = { payload: 'client-' + e.event, _client: client }
                         const conn = e.socketId ? ui.uiShared?.connections?.[e.socketId] : null
-                        if (conn) { msg = addConnectionCredentials(RED, msg, conn, ui) }
+                        if (conn && ui.includeClientData) { msg = addConnectionCredentials(RED, msg, conn, ui) }
                         wNode.send(msg)
                     }
                 }
