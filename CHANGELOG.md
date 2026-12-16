@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.40.1](https://github.com/FlowFuse/node-red-dashboard/compare/v1.40.0...v1.40.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* keep clientId on ui-control presence events ([#2471](https://github.com/FlowFuse/node-red-dashboard/issues/2471)) ([33e61a8](https://github.com/FlowFuse/node-red-dashboard/commit/33e61a8f0a008ab10d1ca6e084d34263384a4a29))
+
+## [1.40.0](https://github.com/FlowFuse/node-red-dashboard/compare/v1.39.0...v1.40.0) (2026-12-15)
+
+
+### Features
+
+* [1162] Add an option to disable the Debug View ([#2384](https://github.com/FlowFuse/node-red-dashboard/issues/2384)) ([b3c2654](https://github.com/FlowFuse/node-red-dashboard/commit/b3c2654f6664c9baa85b1b58250a633bb5d39d75))
+* [1675] Update ui-table rows in place using a unique key ([#2379](https://github.com/FlowFuse/node-red-dashboard/issues/2379)) ([554ecd3](https://github.com/FlowFuse/node-red-dashboard/commit/554ecd33aaaebb798ce92080950aa066f9bf33e8))
+
+
+### Bug Fixes
+
+* align number input icon rendering ([#2153](https://github.com/FlowFuse/node-red-dashboard/issues/2153)) ([22d4476](https://github.com/FlowFuse/node-red-dashboard/commit/22d4476b958405819ddcc23d7e2e0ef74b1f740d))
+* apply histogramBins defaults and lower clamp in histogramBinIndex ([#2422](https://github.com/FlowFuse/node-red-dashboard/issues/2422)) ([ad0cf28](https://github.com/FlowFuse/node-red-dashboard/commit/ad0cf281ff9201d8db8a5c65581b42d84372fc51))
+* drop client data sent by the client ([#2470](https://github.com/FlowFuse/node-red-dashboard/issues/2470)) ([6a25c50](https://github.com/FlowFuse/node-red-dashboard/commit/6a25c50e89e9e2dccd35e3bcdcc32b7a4cfa1cde))
+* require a connection token from _setup for socket connections ([#2469](https://github.com/FlowFuse/node-red-dashboard/issues/2469)) ([9e0441d](https://github.com/FlowFuse/node-red-dashboard/commit/9e0441d469b6808e73f7a9fc8baa594419cd9cab))
+* **ui-audio:** use dynamically set source in player and warning ([#2424](https://github.com/FlowFuse/node-red-dashboard/issues/2424)) ([e9674da](https://github.com/FlowFuse/node-red-dashboard/commit/e9674da708fb5f9583456742aa7de6ec0ac44f48))
+* **ui-form:** submit null instead of 0 for empty number fields ([#2421](https://github.com/FlowFuse/node-red-dashboard/issues/2421)) ([9697d53](https://github.com/FlowFuse/node-red-dashboard/commit/9697d53b762b5d254527c7026fd583392ac2a04d))
+* **ui-notification:** keep the triggering topic when the notification closes ([#2464](https://github.com/FlowFuse/node-red-dashboard/issues/2464)) ([4d19d78](https://github.com/FlowFuse/node-red-dashboard/commit/4d19d78ef15a8704397f50b6c5a1f7fcd35ae887))
+* **ui-number-input:** clamp and emit a zero value when min or max changes ([#2465](https://github.com/FlowFuse/node-red-dashboard/issues/2465)) ([fb229e2](https://github.com/FlowFuse/node-red-dashboard/commit/fb229e22ff8110e13bcfbd8398a458ab31064ee6))
+* **ui-number-input:** persist msg.ui_update min, max and step server-side ([#2460](https://github.com/FlowFuse/node-red-dashboard/issues/2460)) ([0d61f1a](https://github.com/FlowFuse/node-red-dashboard/commit/0d61f1a5ebb9d5bf770aa4141caf28b7c4ba8149))
+* **ui-switch:** honour msg.ui_update.passthru and decouple on the server ([#2456](https://github.com/FlowFuse/node-red-dashboard/issues/2456)) ([2391318](https://github.com/FlowFuse/node-red-dashboard/commit/239131839b51a20b9db96714bb999697e319c347))
+
 ## [1.39.0](https://github.com/FlowFuse/node-red-dashboard/compare/v1.38.0...v1.39.0) (2026-12-07)
 
 

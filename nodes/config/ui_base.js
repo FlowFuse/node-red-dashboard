@@ -5,6 +5,7 @@ const axios = require('axios')
 
 const v = require('../../package.json').version
 const { createClientStore } = require('../store/clients.js')
+const { createConnectionTokenStore, connectionTokenMiddleware } = require('../store/connection-tokens.js')
 const datastore = require('../store/data.js')
 const statestore = require('../store/state.js')
 const { appendTopic, addConnectionCredentials, matchesClient, normalizeClientId, getThirdPartyWidgets, getFlowsUrl } = require('../utils/index.js')
@@ -61,6 +62,7 @@ module.exports = function (RED) {
         /** @type {Object.<string, Socket>} */
         connections: {},
         clientStore: createClientStore(),
+        connectionTokens: createConnectionTokenStore(),
         settings: {},
         contribs: {}
     }
@@ -204,6 +206,11 @@ module.exports = function (RED) {
                         resp = { ...resp, ..._resp }
                     }
                 })
+                // A socket can only connect with a connection token issued here. The auth is kept against it on the
+                // server; it is added after the hooks as a plugin may have replaced the socketio object.
+                const auth = resp.socketio?.auth || {}
+                resp.socketio = { ...resp.socketio, auth: { ...auth, connectionToken: uiShared.connectionTokens.issue(auth) } }
+                res.set('Cache-Control', 'no-store')
                 return res.json(resp)
             })
 
@@ -271,6 +278,9 @@ module.exports = function (RED) {
                 // store reference to the SocketIO Server
                 uiShared.ioServer = new Server(uiShared.httpServer, serverOptions)
                 uiShared.ioServer.setMaxListeners(0) // prevent memory leak warning // TODO: be more smart about this!
+
+                // always applied, whether or not a custom ioMiddleware is configured
+                uiShared.ioServer.use(connectionTokenMiddleware(uiShared.connectionTokens))
 
                 if (typeof uiShared.settings.ioMiddleware === 'function') {
                     uiShared.ioServer.use(uiShared.settings.ioMiddleware)

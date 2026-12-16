@@ -113,6 +113,38 @@ describe('utils', function () {
     })
 
     describe('addConnectionCredentials', function () {
+        const conn = { id: 'socket-1', handshake: { address: '10.0.0.1', query: { clientId: 'client-1' }, auth: { user: { userId: 'real' } } } }
+        const plugin = { hooks: { onAddConnectionCredentials: (conn, msg) => { msg._client = { ...msg._client, user: conn.handshake.auth.user }; return msg } } }
+        const RED = (plugins = []) => ({ plugins: { getByType: () => plugins } })
+        const sent = () => ({ payload: 1, _client: { user: { userId: 'forged' }, socketIp: '6.6.6.6', extra: 'injected' } })
+
+        it('adds the connection data when client data is included', function () {
+            const msg = utils.addConnectionCredentials(RED(), { payload: 1 }, conn, { includeClientData: true })
+            msg.should.eql({ payload: 1, _client: { socketId: 'socket-1', socketIp: '10.0.0.1', clientId: 'client-1' } })
+        })
+        it('adds nothing when client data is not included', function () {
+            const msg = utils.addConnectionCredentials(RED(), { payload: 1 }, conn, { includeClientData: false })
+            msg.should.eql({ payload: 1 })
+        })
+        it('drops a _client sent by the client when client data is not included', function () {
+            const msg = utils.addConnectionCredentials(RED([plugin]), sent(), conn, { includeClientData: false })
+            msg.should.eql({ payload: 1 })
+        })
+        it('replaces a _client sent by the client when client data is included', function () {
+            const msg = utils.addConnectionCredentials(RED([plugin]), sent(), conn, { includeClientData: true })
+            msg.should.eql({ payload: 1, _client: { user: { userId: 'real' }, socketId: 'socket-1', socketIp: '10.0.0.1', clientId: 'client-1' } })
+        })
+        it('drops a _client from every message in an array', function () {
+            const msg = utils.addConnectionCredentials(RED(), [sent(), [sent()]], conn, { includeClientData: false })
+            msg.should.eql([{ payload: 1 }, [{ payload: 1 }]])
+        })
+        it('leaves a message that is not an object alone', function () {
+            utils.addConnectionCredentials(RED(), 'text', conn, { includeClientData: false }).should.equal('text')
+            should(utils.addConnectionCredentials(RED(), null, conn, { includeClientData: true })).be.null()
+        })
+    })
+
+    describe('addConnectionCredentials clientIpHeader', function () {
         const makeRED = (dashboard, ui, plugins = []) => ({
             plugins: { getByType: () => plugins },
             settings: { dashboard, ui }
@@ -143,6 +175,9 @@ describe('utils', function () {
         })
         it('falls back when the header is missing', function () {
             ipFor(withHeader('cf-connecting-ip'), makeConn()).should.equal('127.0.0.1')
+        })
+        it('falls back when the header setting is not a string', function () {
+            ipFor(withHeader(true), xff('1.2.3.4')).should.equal('127.0.0.1')
         })
         it('falls back when the header is empty', function () {
             ipFor(withHeader('x-forwarded-for'), xff('')).should.equal('127.0.0.1')
