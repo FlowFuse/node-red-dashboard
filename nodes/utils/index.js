@@ -67,7 +67,7 @@ function matchesClient (conn, msg) {
 
 function getClientIp (RED, conn) {
     const header = RED.settings?.dashboard?.clientIpHeader || RED.settings?.ui?.clientIpHeader
-    if (!header) {
+    if (!header || typeof header !== 'string') {
         return conn.handshake?.address
     }
     let raw = conn.handshake?.headers?.[header.toLowerCase()]
