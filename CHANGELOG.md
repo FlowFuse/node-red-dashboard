@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.41.0](https://github.com/FlowFuse/node-red-dashboard/compare/v1.40.1...v1.41.0) (2026-12-17)
+
+
+### Features
+
+* [1028] Read socketIp from a configurable proxy header ([#2468](https://github.com/FlowFuse/node-red-dashboard/issues/2468)) ([2aee270](https://github.com/FlowFuse/node-red-dashboard/commit/2aee270d35535515c77979c5838a7ba89fae82ad))
+
+
+### Bug Fixes
+
+* [2487] Restore npm install after vue-router 5 bump ([#2488](https://github.com/FlowFuse/node-red-dashboard/issues/2488)) ([665d31a](https://github.com/FlowFuse/node-red-dashboard/commit/665d31aabbbc32cbca1cf50f0318ce9fb2b5d7cb))
+* **ui-notification:** apply msg.ui_update.progressColor to the countdown bar ([#2463](https://github.com/FlowFuse/node-red-dashboard/issues/2463)) ([2b70271](https://github.com/FlowFuse/node-red-dashboard/commit/2b702714e5ce71c657f72cbb44249911a64fa63c))
+
 ## [1.40.1](https://github.com/FlowFuse/node-red-dashboard/compare/v1.40.0...v1.40.1) (2026-12-15)
 
 
