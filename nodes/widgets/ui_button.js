@@ -1,6 +1,14 @@
 const statestore = require('../store/state.js')
 const { appendTopic } = require('../utils/index.js')
 
+// same set as hasExtraProps in ui_base
+const CONTROL_PROPS = ['ui_update', 'class', 'visible', 'enabled']
+
+function isControlOnly (msg) {
+    const keys = Object.keys(msg).filter(key => msg[key] !== undefined && key !== '_msgid')
+    return keys.length > 0 && keys.every(key => CONTROL_PROPS.includes(key))
+}
+
 module.exports = function (RED) {
     function ButtonNode (config) {
         // create node in Node-RED
@@ -16,6 +24,41 @@ module.exports = function (RED) {
         }
 
         const beforeSend = async function (msg) {
+            const updates = msg.ui_update
+
+            if (updates) {
+                // dynamic properties
+                if (typeof updates.label !== 'undefined') {
+                    // dynamically set "label" property
+                    statestore.set(group.getBase(), node, msg, 'label', updates.label)
+                }
+                if (typeof updates.icon !== 'undefined') {
+                    // dynamically set "icon" property
+                    statestore.set(group.getBase(), node, msg, 'icon', updates.icon)
+                }
+                if (typeof updates.iconPosition !== 'undefined') {
+                    // dynamically set "iconPosition" property
+                    statestore.set(group.getBase(), node, msg, 'iconPosition', updates.iconPosition)
+                }
+                if (typeof updates.buttonColor !== 'undefined') {
+                    // dynamically set "buttonColor" property
+                    statestore.set(group.getBase(), node, msg, 'buttonColor', updates.buttonColor)
+                }
+                if (typeof updates.textColor !== 'undefined') {
+                    // dynamically set "textColor" property
+                    statestore.set(group.getBase(), node, msg, 'textColor', updates.textColor)
+                }
+                if (typeof updates.iconColor !== 'undefined') {
+                    // dynamically set "iconColor" property
+                    statestore.set(group.getBase(), node, msg, 'iconColor', updates.iconColor)
+                }
+            }
+
+            // a control-only message is not a click, so leave the payload unset
+            if (isControlOnly(msg)) {
+                return msg
+            }
+
             let error = null
             let payload = null
             let payloadType = null
@@ -78,35 +121,6 @@ module.exports = function (RED) {
                 }
             }
             msg.payload = payload
-            const updates = msg.ui_update
-
-            if (updates) {
-                // dynamic properties
-                if (typeof updates.label !== 'undefined') {
-                    // dynamically set "label" property
-                    statestore.set(group.getBase(), node, msg, 'label', updates.label)
-                }
-                if (typeof updates.icon !== 'undefined') {
-                    // dynamically set "icon" property
-                    statestore.set(group.getBase(), node, msg, 'icon', updates.icon)
-                }
-                if (typeof updates.iconPosition !== 'undefined') {
-                    // dynamically set "iconPosition" property
-                    statestore.set(group.getBase(), node, msg, 'iconPosition', updates.iconPosition)
-                }
-                if (typeof updates.buttonColor !== 'undefined') {
-                    // dynamically set "buttonColor" property
-                    statestore.set(group.getBase(), node, msg, 'buttonColor', updates.buttonColor)
-                }
-                if (typeof updates.textColor !== 'undefined') {
-                    // dynamically set "textColor" property
-                    statestore.set(group.getBase(), node, msg, 'textColor', updates.textColor)
-                }
-                if (typeof updates.iconColor !== 'undefined') {
-                    // dynamically set "iconColor" property
-                    statestore.set(group.getBase(), node, msg, 'iconColor', updates.iconColor)
-                }
-            }
 
             if (!error) {
                 return msg
@@ -120,7 +134,7 @@ module.exports = function (RED) {
             onAction: true,
             beforeSend,
             onInput: async function (msg) {
-                if (config.emulateClick && config.enableClick) {
+                if (config.emulateClick && config.enableClick && !isControlOnly(msg)) {
                     msg = await beforeSend(msg)
 
                     if (config.topic || config.topicType) {
