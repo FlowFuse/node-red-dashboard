@@ -323,4 +323,34 @@ describe('ui-chart node', function () {
             { category: ['Q1', 'Q2'], x: 2021, y: [115, 207] }
         ])
     })
+
+    async function historyFor (overrides, msgs) {
+        const flow = chartFlow(overrides)
+        await helper.load(nodeImports, flow)
+        const base = helper.getNode('config-ui-base')
+        const widget = base.ui.widgets.get('node-ui-chart')
+        datastore.save(base, helper.getNode('node-ui-chart'), [])
+        for (const input of msgs) {
+            const msg = widget.hooks.beforeSend({ ...input })
+            await new Promise((resolve) => widget.hooks.onInput(msg, resolve, () => {}))
+        }
+        return datastore.get('node-ui-chart').flatMap((item) => [].concat(item._datapoint).map((d) => [d.category, d.x, d.y]))
+    }
+
+    it('keeps every category in the history of a categorical chart with JSON series', async function () {
+        const history = await historyFor(jsonSeriesChart('["Q1", "Q2"]'), [
+            { payload: { year: 2021, Q1: 1, Q2: 2 } },
+            { payload: { year: 2022, Q1: 3, Q2: 4 } }
+        ])
+        history.should.deepEqual([['Q1', 2021, 1], ['Q2', 2021, 2], ['Q1', 2022, 3], ['Q2', 2022, 4]])
+    })
+
+    it('keeps the latest value of each JSON series and category, in the order the categories first appeared', async function () {
+        const history = await historyFor(jsonSeriesChart('["Q1", "Q2"]'), [
+            { payload: { year: 2021, Q1: 1, Q2: 2 } },
+            { payload: { year: 2022, Q1: 3, Q2: 4 } },
+            { payload: { year: 2021, Q1: 5 } }
+        ])
+        history.should.deepEqual([['Q1', 2021, 5], ['Q2', 2021, 2], ['Q1', 2022, 3], ['Q2', 2022, 4]])
+    })
 })
