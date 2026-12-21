@@ -1665,7 +1665,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
             .appendTo(btnGroup)
 
         const groupsList = $('<div>', { class: 'nrdb2-sb-group-list-container nrdb2-sb-tab-group-list-container' }).appendTo(container)
-        titleRow.click(titleToggle(tab.id ? `${pageId}/${tab.id}` : null, groupsList, chevron))
+        titleRow.click(titleToggle(`${pageId}/${tab.id}`, groupsList, chevron))
         return addGroupOrderingList(pageId, groupsList, groups, widgetsByGroup, tab.id)
     }
 
