@@ -3,6 +3,12 @@ const { EventEmitter } = require('events')
 const DEFAULT_GRACE_MS = 20000
 
 /**
+ * @typedef {Object} ClientEntry
+ * @property {Set<string>} sockets - live socket ids for this client (one per tab)
+ * @property {ReturnType<typeof setTimeout> | null} graceTO - pending "gone" timer while the client has no sockets
+ */
+
+/**
  * Tracks client presence across reconnects (socket.id churns every reconnect; clientId is stable).
  * A client may hold several live sockets (one per tab); events fire on its socket count crossing
  * zero, not per socket. Emits { event, clientId, socketId? }:
@@ -12,7 +18,8 @@ const DEFAULT_GRACE_MS = 20000
  * Extra tabs (1 -> 2, 2 -> 1) emit nothing; the client is still present.
  */
 function createClientStore ({ graceMs = DEFAULT_GRACE_MS, setTimeoutFn = setTimeout, clearTimeoutFn = clearTimeout } = {}) {
-    const clients = new Map() // clientId -> { sockets: Set<socketId>, graceTO }
+    /** @type {Map<string, ClientEntry>} keyed by clientId */
+    const clients = new Map()
     const events = new EventEmitter()
     events.setMaxListeners(0)
 
