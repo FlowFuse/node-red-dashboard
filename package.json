@@ -1,6 +1,6 @@
 {
     "name": "@flowfuse/node-red-dashboard",
-    "version": "1.40.1",
+    "version": "1.41.0",
     "description": "FlowFuse Dashboard - A collection of Node-RED nodes that provide functionality to build your own UI applications (inc. forms, buttons, charts).",
     "keywords": [
         "node-red"
@@ -173,6 +173,10 @@
         "tar": ">=7.5.4",
         "vitepress": {
             ".": "$vitepress",
+            "vite": "$vite"
+        },
+        "vue-router": {
+            ".": "$vue-router",
             "vite": "$vite"
         },
         "npm@<11.21.0": "11.21.0"
