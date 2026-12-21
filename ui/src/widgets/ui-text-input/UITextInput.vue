@@ -146,7 +146,7 @@ export default {
             }
         },
         onEnter: function (event) {
-            if (event?.isComposing || event?.keyCode === 229) {
+            if (event?.repeat || event?.isComposing || event?.keyCode === 229) {
                 return
             }
             if (this.props.sendOnEnter) {

@@ -55,6 +55,18 @@ describe('IME composition Enter handling in UI input widgets', function () {
             sent.should.equal(0)
         })
 
+        it('sends once while Enter is held down (repeat: true)', function () {
+            let sent = 0
+            const ctx = {
+                props: { sendOnEnter: true },
+                send () { sent++ }
+            }
+            component.methods.onEnter.call(ctx, { isComposing: false, keyCode: 13, repeat: false })
+            component.methods.onEnter.call(ctx, { isComposing: false, keyCode: 13, repeat: true })
+            component.methods.onEnter.call(ctx, { isComposing: false, keyCode: 13, repeat: true })
+            sent.should.equal(1)
+        })
+
         it('sends on normal Enter when sendOnEnter is enabled', function () {
             let sent = 0
             const ctx = {
@@ -99,6 +111,15 @@ describe('IME composition Enter handling in UI input widgets', function () {
                 close (reason) { closed.push(reason) }
             }
             component.methods.onInputEnter.call(ctx, { isComposing: false, keyCode: 229 })
+            closed.should.deepEqual([])
+        })
+
+        it('ignores repeated keydown events from an Enter key that is held down (repeat: true)', function () {
+            const closed = []
+            const ctx = {
+                close (reason) { closed.push(reason) }
+            }
+            component.methods.onInputEnter.call(ctx, { isComposing: false, keyCode: 13, repeat: true })
             closed.should.deepEqual([])
         })
 

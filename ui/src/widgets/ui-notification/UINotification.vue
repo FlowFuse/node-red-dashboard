@@ -220,7 +220,7 @@ export default {
             }, 100)
         },
         onInputEnter (event) {
-            if (event?.isComposing || event?.keyCode === 229) {
+            if (event?.repeat || event?.isComposing || event?.keyCode === 229) {
                 return
             }
             this.close('confirm_clicked')
