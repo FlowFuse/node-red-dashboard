@@ -12,16 +12,17 @@ const DEFAULT_GRACE_MS = 20000
  * Extra tabs (1 -> 2, 2 -> 1) emit nothing; the client is still present.
  */
 function createClientStore ({ graceMs = DEFAULT_GRACE_MS, setTimeoutFn = setTimeout, clearTimeoutFn = clearTimeout } = {}) {
-    const clients = {} // clientId -> { sockets: Set<socketId>, graceTO }
+    const clients = new Map() // clientId -> { sockets: Set<socketId>, graceTO }
     const events = new EventEmitter()
     events.setMaxListeners(0)
 
     function connect (clientId, socketId) {
         if (!clientId) { return }
-        let entry = clients[clientId]
+        let entry = clients.get(clientId)
         const returning = !!(entry && entry.graceTO)
         if (!entry) {
-            entry = clients[clientId] = { sockets: new Set(), graceTO: null }
+            entry = { sockets: new Set(), graceTO: null }
+            clients.set(clientId, entry)
         }
         if (entry.graceTO) {
             clearTimeoutFn(entry.graceTO)
@@ -36,12 +37,12 @@ function createClientStore ({ graceMs = DEFAULT_GRACE_MS, setTimeoutFn = setTime
 
     function disconnect (clientId, socketId) {
         if (!clientId) { return }
-        const entry = clients[clientId]
+        const entry = clients.get(clientId)
         if (!entry) { return }
         entry.sockets.delete(socketId)
         if (entry.sockets.size === 0 && !entry.graceTO) {
             entry.graceTO = setTimeoutFn(() => {
-                delete clients[clientId]
+                clients.delete(clientId)
                 events.emit('client', { event: 'gone', clientId })
             }, graceMs)
             if (typeof entry.graceTO?.unref === 'function') { entry.graceTO.unref() }
@@ -50,17 +51,17 @@ function createClientStore ({ graceMs = DEFAULT_GRACE_MS, setTimeoutFn = setTime
 
     function dropSocket (clientId, socketId) {
         if (!clientId) { return }
-        const entry = clients[clientId]
+        const entry = clients.get(clientId)
         if (!entry) { return }
         entry.sockets.delete(socketId)
         if (entry.sockets.size === 0) {
             if (entry.graceTO) { clearTimeoutFn(entry.graceTO) }
-            delete clients[clientId]
+            clients.delete(clientId)
         }
     }
 
     function list () {
-        return Object.entries(clients)
+        return Array.from(clients.entries())
             .filter(([, entry]) => entry.sockets.size > 0)
             .map(([clientId, entry]) => ({ clientId, socketId: entry.sockets.values().next().value }))
     }
