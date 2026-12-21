@@ -682,17 +682,27 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
         })
     }
 
+    // Expand/collapse state of pages, tabs and groups the user has toggled in the layout editor,
+    // keyed by item id (true = collapsed). The sidebar is rebuilt on every relevant node change,
+    // so this is reapplied after each rebuild. The collapse/expand all buttons clear it.
+    const layoutItemCollapsed = new Map()
+
     // toggle slide tab group content
     const titleToggle = function (id, content, chevron) {
+        if (id) {
+            content.attr('data-nrdb2-layout-id', id)
+        }
         return function (evt) {
             if (content.is(':visible')) {
                 content.slideUp()
                 chevron.css({ transform: 'rotate(-90deg)' })
                 content.addClass('nr-db-sb-collapsed')
+                if (id) { layoutItemCollapsed.set(id, true) }
             } else {
                 content.slideDown()
                 chevron.css({ transform: '' })
                 content.removeClass('nr-db-sb-collapsed')
+                if (id) { layoutItemCollapsed.set(id, false) }
             }
         }
     }
@@ -1655,7 +1665,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
             .appendTo(btnGroup)
 
         const groupsList = $('<div>', { class: 'nrdb2-sb-group-list-container nrdb2-sb-tab-group-list-container' }).appendTo(container)
-        titleRow.click(titleToggle(tab.id, groupsList, chevron))
+        titleRow.click(titleToggle(`${pageId}/${tab.id}`, groupsList, chevron))
         return addGroupOrderingList(pageId, groupsList, groups, widgetsByGroup, tab.id)
     }
 
@@ -1823,6 +1833,30 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
             collapseLayoutItems(getGroupsInLayout())
             collapseLayoutItems(getPagesInLayout())
         }
+        restoreLayoutItemStates()
+    }
+
+    /**
+     * Reapply the expand/collapse state of the pages, tabs and groups the user toggled individually
+     */
+    const restoreLayoutItemStates = function () {
+        if (layoutItemCollapsed.size === 0) { return }
+        $('.nrdb2-layout-order-editor [data-nrdb2-layout-id]').each(function () {
+            const content = $(this)
+            const collapsed = layoutItemCollapsed.get(content.attr('data-nrdb2-layout-id'))
+            if (collapsed === undefined) { return }
+            const chevron = content.siblings('.nrdb2-sb-list-header').children('.nrdb2-sb-list-chevron')
+            content.stop(true, true)
+            if (collapsed) {
+                content.hide()
+                chevron.css({ transform: 'rotate(-90deg)' })
+                content.addClass('nr-db-sb-collapsed')
+            } else {
+                content.show()
+                chevron.css({ transform: '' })
+                content.removeClass('nr-db-sb-collapsed')
+            }
+        })
     }
 
     /**
@@ -1846,6 +1880,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
             .click(function (evt) {
                 evt.preventDefault()
                 if (--layoutDisplayLevel < 0) { layoutDisplayLevel = 0 }
+                layoutItemCollapsed.clear()
                 updateLayoutVisibility(layoutDisplayLevel)
             })
             .appendTo(buttonGroup)
@@ -1855,6 +1890,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
         const buttonExpand = $('<a href="#" class="editor-button editor-button-small nrdb2-sb-list-header-button"><i class="fa fa-angle-double-down"></i></a>')
             .click(function (evt) {
                 if (++layoutDisplayLevel > 2) { layoutDisplayLevel = 2 }
+                layoutItemCollapsed.clear()
                 updateLayoutVisibility(layoutDisplayLevel)
             }).appendTo(buttonGroup)
             .appendTo(buttonGroup)
@@ -2379,9 +2415,7 @@ async function showDashboardWysiwygEditor (pageId, baseId) {
             buildLayoutOrderEditor()
             buildThemesEditor()
 
-            // finally, restore previous state of expanded/collapsed items
-            // TODO: expand/collapse any items that were expanded before
-            // for now, we will just re-sync the display level
+            // finally, re-sync the display level and restore the items the user expanded/collapsed
             updateLayoutVisibility(layoutDisplayLevel)
         } finally {
             refreshBusy = false
