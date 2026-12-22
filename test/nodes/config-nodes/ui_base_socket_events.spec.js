@@ -143,6 +143,46 @@ describe('ui-base socket events', function () {
         })
     })
 
+    describe('ids that are not a widget on this dashboard', function () {
+        const ids = [
+            ['an object that cannot become a string', { toString: 1, valueOf: 1 }],
+            ['__proto__', '__proto__'],
+            ['a node that is not a widget', 'helper-1']
+        ]
+        for (const event of ['widget-change', 'widget-send', 'widget-action']) {
+            for (const [label, id] of ids) {
+                it(`should ignore ${event} for ${label}`, async function () {
+                    await connect()
+                    const sent = []
+                    helper.getNode('helper-1').on('input', (msg) => sent.push(msg))
+                    emit(event, id, { payload: 'x' })
+                    await settle()
+                    escaped.should.be.empty()
+                    sent.should.be.empty()
+                })
+            }
+        }
+
+        it('should not answer widget-load for __proto__', async function () {
+            await connect()
+            let answered = false
+            socket.on('widget-load:__proto__', () => { answered = true })
+            emit('widget-load', '__proto__')
+            await settle()
+            escaped.should.be.empty()
+            answered.should.be.false()
+        })
+
+        it('should still pass a normal widget-change to the flow', async function () {
+            await connect()
+            const received = nextInput(helper.getNode('helper-1'))
+            emit('widget-change', 'node-ui-button', 'changed')
+            const msg = await received
+            msg.should.have.property('payload') // the button's beforeSend sets its own payload
+            escaped.should.be.empty()
+        })
+    })
+
     describe('deeply nested messages', function () {
         it('should not let a deeply nested widget-action escape', async function () {
             await connect()

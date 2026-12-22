@@ -892,8 +892,10 @@ module.exports = function (RED) {
          * @returns {Object} - { wNode, widgetConfig, widgetEvents, widget }
          */
         function getWidgetAndConfig (id) {
-            // node.ui?.widgets is empty?
-            // themes, groups, etc. are not empty?
+            // only look up widgets registered on this ui-base
+            if (typeof id !== 'string' || !node.ui?.widgets?.has(id)) {
+                return { wNode: undefined, widgetConfig: {}, widgetEvents: {}, widget: undefined }
+            }
             const wNode = RED.nodes.getNode(id)
             const widget = node.ui?.widgets?.get(id)
             const widgetConfig = widget?.props || {}
