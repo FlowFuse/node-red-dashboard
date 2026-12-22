@@ -185,6 +185,10 @@ export default {
     },
     methods: {
         send () {
+            if (this.delayTimer) {
+                clearTimeout(this.delayTimer)
+                this.delayTimer = null
+            }
             this.$socket.emit('widget-change', this.id, this.value)
         },
         onChange () {
