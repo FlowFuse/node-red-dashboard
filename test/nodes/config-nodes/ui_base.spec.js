@@ -1,6 +1,9 @@
 /* eslint-disable no-template-curly-in-string */
+const fs = require('fs')
 const http = require('http')
+const path = require('path')
 
+const axios = require('axios')
 const helper = require('node-red-node-test-helper')
 const should = require('should')
 
@@ -19,6 +22,75 @@ describe('ui-base config node', function () {
     afterEach(function (done) {
         helper.unload()
         helper.stopServer(done)
+    })
+
+    describe('reloading a page', function () {
+        const dist = path.join(__dirname, '../../../dist')
+        const created = []
+
+        // unit tests run without a build, so stand in for the Vite output when it is missing
+        before(function () {
+            if (!fs.existsSync(path.join(dist, 'index.html'))) {
+                const files = {
+                    'assets/test-index.js': 'export default 1',
+                    'index.html': '<html><head><script type="module" src="./assets/test-index.js"></script></head></html>'
+                }
+                created.push(fs.mkdirSync(path.join(dist, 'assets'), { recursive: true }))
+                for (const [name, content] of Object.entries(files)) {
+                    fs.writeFileSync(path.join(dist, name), content)
+                    created.push(path.join(dist, name))
+                }
+            }
+        })
+
+        after(function () {
+            created.filter(Boolean).reverse().forEach(file => fs.rmSync(file, { recursive: true, force: true }))
+        })
+
+        // the test helper keeps the app behind RED.httpNode to itself, so pick it up here
+        let httpNode, server, createNodeApi
+
+        beforeEach(function () {
+            createNodeApi = helper._registryUtil.createNodeApi
+            helper._registryUtil.createNodeApi = function (...args) {
+                const red = createNodeApi.apply(this, args)
+                httpNode = red.httpNode
+                return red
+            }
+        })
+
+        afterEach(function () {
+            helper._registryUtil.createNodeApi = createNodeApi
+            server?.close()
+        })
+
+        async function loadPage (page) {
+            await helper.load(nodeImports, testFlow1)
+            server = httpNode.listen(0)
+            const url = `http://localhost:${server.address().port}${page}`
+            const { data: html } = await axios.get(url)
+            return { url, html }
+        }
+
+        // resolve the script URL the way a browser does and request it
+        async function loadScript (page) {
+            const { url, html } = await loadPage(page)
+            const src = html.match(/<script type="module"[^>]* src="([^"]+)"/)[1]
+            return axios.get(new URL(src, url).href)
+        }
+
+        // a <base> would also change how links and anchors in user templates resolve
+        it('should not add a <base> tag to a nested page', async function () {
+            const { html } = await loadPage('/ui/network/lan')
+            html.should.not.match(/<base/)
+        })
+
+        for (const page of ['/ui/page1', '/ui/network/lan', '/ui/network/lan/1?a=b']) {
+            it(`should load the app script when reloading ${page}`, async function () {
+                const res = await loadScript(page)
+                res.headers['content-type'].should.match(/javascript/)
+            })
+        }
     })
 
     describe('widgets in subflow instances', function () {
