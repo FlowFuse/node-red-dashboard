@@ -1,6 +1,11 @@
 // Store to manage any dynamic properties set
 
+const { AsyncLocalStorage } = require('node:async_hooks')
+
 const { isClientScoped } = require('../utils/index.js')
+
+// set while a widget handles a message that came from a client socket
+const clientMessage = new AsyncLocalStorage()
 
 const state = {}
 const config = {
@@ -74,6 +79,10 @@ const setters = {
      * @param {*} value - the value we are setting
      */
     set (base, node, msg, prop, value) {
+        if (clientMessage.getStore()) {
+            // the state is served to every client, so a client message must never change it
+            return
+        }
         if (canSaveInStore(base, node, msg)) {
             if (!state[node.id]) {
                 state[node.id] = {}
@@ -84,6 +93,16 @@ const setters = {
     // remove data associated to a given widget
     reset (id) {
         delete state[id]
+    },
+    /**
+     * Runs fn as handling a message from a client socket: any set() it makes,
+     * including after an await, is ignored. Only wrap the widget's own processing
+     * (e.g. beforeSend), never send(), or the rest of the flow would inherit it.
+     * @param {Function} fn
+     * @returns whatever fn returns
+     */
+    runForClientMessage (fn) {
+        return clientMessage.run(true, fn)
     }
 }
 
@@ -93,5 +112,6 @@ module.exports = {
     RED: getters.RED,
     setConfig: setters.setConfig,
     set: setters.set,
-    reset: setters.reset
+    reset: setters.reset,
+    runForClientMessage: setters.runForClientMessage
 }

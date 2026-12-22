@@ -702,7 +702,7 @@ module.exports = function (RED) {
 
                 // pre-process the msg before send on the msg (if beforeSend is defined)
                 if (widgetEvents?.beforeSend && typeof widgetEvents.beforeSend === 'function') {
-                    msg = await widgetEvents.beforeSend(msg)
+                    msg = await statestore.runForClientMessage(() => widgetEvents.beforeSend(msg))
                 }
 
                 // send the msg onwards
@@ -739,7 +739,7 @@ module.exports = function (RED) {
                 msg = await appendTopic(RED, widgetConfig, wNode, msg)
 
                 if (widgetEvents?.beforeSend) {
-                    msg = await widgetEvents.beforeSend(msg)
+                    msg = await statestore.runForClientMessage(() => widgetEvents.beforeSend(msg))
                 }
                 datastore.save(n, wNode, msg)
                 const exclude = [conn.id] // sync this change to all clients with the same widget
@@ -762,7 +762,8 @@ module.exports = function (RED) {
                     return
                 }
 
-                msg = addConnectionCredentials(RED, msg, conn, n)
+                // msg is the stored msg, only its payload comes from the client
+                msg = addConnectionCredentials(RED, msg, conn, n, { serverMsg: true })
 
                 // Most of the time, we can just use this default handler,
                 // but sometimes a node needs to do something specific (e.g. ui-switch)
@@ -795,7 +796,7 @@ module.exports = function (RED) {
 
             async function defaultHandler (value) {
                 if (widgetEvents?.beforeSend) {
-                    msg = await widgetEvents.beforeSend(msg)
+                    msg = await statestore.runForClientMessage(() => widgetEvents.beforeSend(msg))
                 }
                 datastore.save(n, wNode, msg)
                 wNode.send(msg) // send the msg onwards
