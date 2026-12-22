@@ -141,7 +141,7 @@ We also offer some helper functions for the Node-RED integration too:
 
 #### Sending Data
 
-- `this.send(msg)` - Send a message to the Node-RED flow. If a non-Object value is sent, then Dashboard will automatically wrap that into a `msg.payload` object.
+- `this.send(msg)` - Send a message to the Node-RED flow. If a non-Object value is sent, then Dashboard will automatically wrap that into a `msg.payload` object. `msg.ui_update`, `msg.enabled`, `msg.visible`, `msg.class` and `msg.options` are removed from messages sent this way; to set them, add them in the flow, e.g. with a change node after the template.
 
 #### Receiving Data
 

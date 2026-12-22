@@ -18,6 +18,8 @@ msg = {
 }
 ```
 
+Dynamic properties are set by messages from the flow. `msg.ui_update`, `msg.enabled`, `msg.visible`, `msg.class` and `msg.options` are removed from messages that come from the dashboard itself, such as a button click or a `send()` in a `ui-template`. To pass them on, set them in the flow, e.g. with a change node.
+
 ## Updating Classes
 
 If we consider an example with a `ui-button`, you can send the following `msg` to the button itself:
