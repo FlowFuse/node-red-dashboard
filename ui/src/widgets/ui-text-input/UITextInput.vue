@@ -8,7 +8,7 @@
                 :disabled="!state.enabled" class="nrdb-ui-text-field"
                 :type="type" :rules="validation" :clearable="clearable" variant="outlined" hide-details="auto"
                 :prepend-icon="prependIcon" :append-icon="appendIcon" :append-inner-icon="appendInnerIcon" :prepend-inner-icon="prependInnerIcon" @update:model-value="onChange"
-                @keyup.enter="onEnter" @blur="onBlur" @click:clear="onClear"
+                @keydown.enter="onEnter" @blur="onBlur" @click:clear="onClear"
             >
                 <template #label>
                     <!-- eslint-disable-next-line vue/no-v-html -->
@@ -145,7 +145,10 @@ export default {
                 this.send()
             }
         },
-        onEnter: function () {
+        onEnter: function (event) {
+            if (event?.repeat || event?.isComposing || event?.keyCode === 229) {
+                return
+            }
             if (this.props.sendOnEnter) {
                 // don't compare previous value, if user has pressed <enter> they want it submitted
                 this.send()

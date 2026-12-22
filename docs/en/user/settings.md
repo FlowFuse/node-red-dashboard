@@ -93,3 +93,18 @@ dashboard: {
 }
 ```
 
+#### `clientIpHeader`
+
+The name of a request header to read the client IP from for `msg._client.socketIp`.
+Use this when Node-RED runs behind a reverse proxy, where the socket address is the proxy's.
+The first comma-separated entry is used. When the header is missing, the socket address is used.
+
+```js
+dashboard: {
+    clientIpHeader: 'x-forwarded-for' // Cloudflare uses 'cf-connecting-ip'
+}
+```
+
+::: warning
+Clients can send this header themselves. Only use a header your proxy always replaces, and make sure Node-RED can only be reached through the proxy. Use `socketIp` for logging, not for access control.
+:::

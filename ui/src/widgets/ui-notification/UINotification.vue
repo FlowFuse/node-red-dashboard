@@ -26,7 +26,7 @@
             :rules="inputRules"
             variant="outlined"
             hide-details="auto"
-            @keydown.enter="close('confirm_clicked')"
+            @keydown.enter="onInputEnter"
         />
         <template v-if="allowDismiss || allowConfirm" #actions>
             <v-btn
@@ -91,6 +91,10 @@ export default {
             return this.getProperty('allowDismiss')
         },
         progressColor () {
+            const dynamic = this.getProperty('progressColor')
+            if (dynamic) {
+                return dynamic
+            }
             return this.messages[this.id]?.color || (this.props.colorDefault ? 'primary' : this.color)
         },
         color () {
@@ -157,6 +161,7 @@ export default {
             this.updateDynamicProperty('allowConfirm', updates.allowConfirm)
             this.updateDynamicProperty('allowDismiss', updates.allowDismiss)
             this.updateDynamicProperty('color', updates.color)
+            this.updateDynamicProperty('progressColor', updates.progressColor)
             this.updateDynamicProperty('confirmText', updates.confirmText)
             this.updateDynamicProperty('dismissText', updates.dismissText)
             this.updateDynamicProperty('displayTime', updates.displayTime)
@@ -213,6 +218,12 @@ export default {
                 // 100 = full bar, 0 = empty bar
                 this.countdown = 100 - (elapsed / parseFloat(this.displayTime)) * 100
             }, 100)
+        },
+        onInputEnter (event) {
+            if (event?.repeat || event?.isComposing || event?.keyCode === 229) {
+                return
+            }
+            this.close('confirm_clicked')
         },
         close (reason) {
             this.show = false

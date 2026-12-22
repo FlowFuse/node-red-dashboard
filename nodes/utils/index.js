@@ -64,6 +64,19 @@ function matchesClient (conn, msg) {
     return clientTargets(msg).every((target) => target.value === target.connValue(conn))
 }
 
+function getClientIp (RED, conn) {
+    const header = RED.settings?.dashboard?.clientIpHeader || RED.settings?.ui?.clientIpHeader
+    if (!header || typeof header !== 'string') {
+        return conn.handshake?.address
+    }
+    let raw = conn.handshake?.headers?.[header.toLowerCase()]
+    if (Array.isArray(raw)) {
+        raw = raw[0]
+    }
+    const ip = String(raw ?? '').split(',')[0].trim()
+    return ip || conn.handshake?.address
+}
+
 /**
  * Adds socket/client data to a msg payload, if enabled. Any _client the client sent is removed.
  *
@@ -85,7 +98,7 @@ function addConnectionCredentials (RED, msg, conn, config) {
             ...item._client,
             ...{
                 socketId: conn.id,
-                socketIp: conn.handshake?.address,
+                socketIp: getClientIp(RED, conn),
                 clientId: normalizeClientId(conn.handshake?.query?.clientId)
             }
         }
