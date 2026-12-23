@@ -2,7 +2,7 @@
 description: Utilize the ui-switch widget in FlowFuse Dashboard to create interactive toggle controls for dynamic dashboard interactions.
 props:
     Group: Defines which group of the UI Dashboard this widget will render in.
-    Size: Controls the width of the button with respect to the parent group. Maximum value is the width of the group.
+    Size: Controls the width of the switch with respect to the parent group. Maximum value is the width of the group.
     Label:
         description: The text shown within the button.  Html content is allowed.
         dynamic: true

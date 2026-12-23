@@ -2,7 +2,7 @@
 description: Gather user input efficiently with ui-form in FlowFuse Dashboard for interactive data collection.
 props:
     Group: Defines which group of the UI Dashboard this widget will render in.
-    Size: Controls the width of the button with respect to the parent group. Maximum value is the width of the group.
+    Size: Controls the width of the form with respect to the parent group. Maximum value is the width of the group.
     Label:
         description: A label shown before the form rows.
         dynamic: true

@@ -4,7 +4,7 @@ props:
     Mode: Select between Audio Player (play audio files from a URL) or Text-to-Speech (speak text using the browser's built-in TTS capabilities).
     UI: The UI (<code>ui-base</code>) that this page will be added to (TTS only). 
     Group: Defines which group of the UI Dashboard this widget will render in (Audio Player only).
-    Size: Controls the width of the button with respect to the parent group. Maximum value is the width of the group.
+    Size: Controls the width of the audio widget with respect to the parent group. Maximum value is the width of the group.
     Source:
         description: The source is the url where the audio file can be fetched from (Audio Player only).
         dynamic: true 
