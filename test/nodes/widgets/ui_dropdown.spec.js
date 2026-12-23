@@ -1,6 +1,9 @@
 const helper = require('node-red-node-test-helper')
 const should = require('should')
+const { io } = require('socket.io-client')
 
+const datastore = require('../../../nodes/store/data.js')
+const statestore = require('../../../nodes/store/state.js')
 // load test 1 standard test data (base, page, group, theme, slider)
 const { testData1 } = require('../fixtures/index.js')
 const { verifyFlowLoaded } = require('../utils.js')
@@ -10,11 +13,17 @@ const nodeImports = testData1.getImports(null, ['ui_dropdown'])
 helper.init(require.resolve('node-red'))
 
 describe('ui-dropdown node', function () {
+    let sockets = []
+
     beforeEach(function (done) {
         helper.startServer(done)
     })
 
     afterEach(function (done) {
+        sockets.forEach(socket => socket.close())
+        sockets = []
+        datastore.clear('node-ui-dropdown')
+        statestore.reset('node-ui-dropdown')
         helper.unload()
         helper.stopServer(done)
     })
@@ -147,5 +156,83 @@ describe('ui-dropdown node', function () {
                 payload: 'a'
             })
         })
+    })
+
+    it('should update statestore options without saving options to datastore or wiping payload', async function () {
+        await helper.load(nodeImports, flow)
+        verifyFlowLoaded(helper, flow)
+
+        const dNode = helper.getNode('node-ui-dropdown')
+        const helperAfterComplete = helper.getNode('helper-node-complete')
+
+        const waitForComplete = () => new Promise((resolve) => {
+            helperAfterComplete.once('input', () => resolve())
+        })
+
+        let done = waitForComplete()
+        dNode.receive({ payload: 'a' })
+        await done
+
+        done = waitForComplete()
+        dNode.receive({ options: ['x', 'y'] })
+        await done
+
+        statestore.getProperty('node-ui-dropdown', 'options').should.deepEqual(['x', 'y'])
+        const stored = datastore.get('node-ui-dropdown')
+        stored.should.have.property('payload', 'a')
+        stored.should.not.have.property('options')
+        stored.should.not.have.property('ui_update')
+    })
+
+    it('should deliver options to live clients via ui_update and omit options when selecting a value', async function () {
+        await helper.load(nodeImports, flow)
+        verifyFlowLoaded(helper, flow)
+
+        const base = helper.getNode('config-ui-base')
+        const dNode = helper.getNode('node-ui-dropdown')
+        const hNode = helper.getNode('helper-node')
+        const helperAfterComplete = helper.getNode('helper-node-complete')
+
+        const connectionToken = base.uiShared.connectionTokens.issue({})
+        const socket = io(helper.url(), {
+            path: '/ui/socket.io',
+            reconnection: false,
+            auth: { connectionToken }
+        })
+        sockets.push(socket)
+        await new Promise((resolve, reject) => {
+            socket.on('connect', resolve)
+            socket.on('connect_error', reject)
+        })
+
+        const liveInputPromise = new Promise((resolve) => {
+            socket.once('msg-input:node-ui-dropdown', (msg) => resolve(msg))
+        })
+        const completePromise = new Promise((resolve) => {
+            helperAfterComplete.once('input', () => resolve())
+        })
+
+        dNode.receive({ payload: 'x', options: ['x', 'y'] })
+        const [liveMsg] = await Promise.all([liveInputPromise, completePromise])
+
+        liveMsg.should.not.have.property('options')
+        liveMsg.should.have.property('ui_update')
+        liveMsg.ui_update.should.have.property('options').deepEqual(['x', 'y'])
+        statestore.getProperty('node-ui-dropdown', 'options').should.deepEqual(['x', 'y'])
+
+        const stored = datastore.get('node-ui-dropdown')
+        stored.should.have.property('payload', 'x')
+        stored.should.not.have.property('options')
+        stored.should.not.have.property('ui_update')
+
+        const emittedPromise = new Promise((resolve) => {
+            hNode.once('input', (msg) => resolve(msg))
+        })
+        socket.emit('widget-change', 'node-ui-dropdown', 'y')
+        const emitted = await emittedPromise
+
+        emitted.should.have.property('payload', 'y')
+        emitted.should.not.have.property('options')
+        emitted.should.not.have.property('ui_update')
     })
 })
