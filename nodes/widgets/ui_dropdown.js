@@ -34,6 +34,10 @@ module.exports = function (RED) {
                 if (msg.options) {
                     // backward compatibility support
                     statestore.set(group.getBase(), node, msg, 'options', msg.options)
+                    // move options into ui_update so live clients still receive them,
+                    // while datastore.save strips ui_update and does not re-emit options on selection
+                    msg.ui_update = { ...msg.ui_update, options: msg.options }
+                    delete msg.options
                 }
                 return msg
             }
