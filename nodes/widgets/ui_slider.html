@@ -63,11 +63,7 @@
 
                 // handle older iteration of thumbLabel
                 // otherwise, the value will match up to a valid selection
-                if (this.thumbLabel === false) {
-                    $('#node-input-thumbLabel').val('false')
-                } else if (this.thumbLabel === true) {
-                    $('#node-input-thumbLabel').val('true')
-                }
+                $('#slider-input-thumbLabel').val(typeof this.thumbLabel === 'undefined' ? 'true' : String(this.thumbLabel))
 
                 // handle no value for showTicks (from sliders created before this was a value)
                 if (!this.showTicks) {
@@ -75,9 +71,9 @@
                 }
 
                 // handle no value for showTextField (from sliders created before this was a value)
-                if (!this.showTextField) {
+                if (typeof this.showTextField === 'undefined') {
                     this.showTextField = false
-                    $('#node-input-showTextField').val(false)
+                    $('#node-input-showTextField').prop('checked', false)
                 }
 
                 // use jQuery UI tooltip to convert the plain old title attribute to a nice tooltip
@@ -90,11 +86,13 @@
             },
             oneditsave: function () {
                 // make sure our boolean options are actually booleans
-                const thumbLabel = $('#node-input-thumbLabel').find(':selected').val()
+                const thumbLabel = $('#slider-input-thumbLabel').val()
                 if (thumbLabel === 'false') {
                     this.thumbLabel = false
                 } else if (thumbLabel === 'true') {
                     this.thumbLabel = true
+                } else {
+                    this.thumbLabel = thumbLabel
                 }
             }
         })
@@ -142,8 +140,8 @@
             <label style="width:auto" for="node-input-showTextField"><span data-i18n="ui-slider.label.show"></span></label>
         </div>
         <div class="form-row">
-            <label for="node-input-thumbLabel"><i class="fa fa-map-marker"></i> Thumb</label>
-            <select id="node-input-thumbLabel">
+            <label for="slider-input-thumbLabel"><i class="fa fa-map-marker"></i> Thumb</label>
+            <select id="slider-input-thumbLabel">
                 <option value="false">Never</option>
                 <option value="true">On Drag</option>
                 <option value="always">Always</option>
