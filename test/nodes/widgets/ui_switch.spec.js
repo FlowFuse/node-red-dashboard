@@ -1,3 +1,7 @@
+const fs = require('fs')
+const path = require('path')
+const vm = require('vm')
+
 const helper = require('node-red-node-test-helper')
 const should = require('should')
 
@@ -292,5 +296,218 @@ describe('ui-switch node', function () {
 
         // decoupled: the state only changes once the flow feeds it back, so nothing is synced to other clients
         synced.should.be.empty()
+    })
+
+    it('should preserve stored payload and msg.topic when receiving enable/disable messages (#622)', async function () {
+        const flow2 = flow.map((node) => {
+            return node.id === 'node-ui-switch'
+                ? { ...node, passthru: false, topic: 'topic', topicType: 'msg' }
+                : { ...node }
+        })
+        await helper.load(nodeImports, flow2)
+        verifyFlowLoaded(helper, flow2)
+
+        const base = helper.getNode('config-ui-base')
+        const sNode = helper.getNode('node-ui-switch')
+        const widget = base.ui.widgets.get('node-ui-switch')
+        const complete = helper.getNode('helper-node-complete')
+        const helperAfterSwitch = helper.getNode('helper-node')
+
+        const waitComplete = (msg) => new Promise((resolve) => {
+            complete.once('input', () => resolve())
+            sNode.receive(msg)
+        })
+
+        await waitComplete({ payload: true, topic: 'my/switch' })
+        sNode.getState().should.containEql({ payload: true, topic: 'my/switch' })
+
+        await waitComplete({ enabled: false })
+        statestore.getProperty('node-ui-switch', 'enabled').should.equal(false)
+        sNode.getState().should.containEql({ payload: true, topic: 'my/switch' })
+
+        await waitComplete({ enabled: true })
+        statestore.getProperty('node-ui-switch', 'enabled').should.equal(true)
+        sNode.getState().should.containEql({ payload: true, topic: 'my/switch' })
+
+        // simulating a UI toggle reads stored state via datastore.get
+        const emitted = await new Promise((resolve) => {
+            helperAfterSwitch.once('input', (msg) => resolve(msg))
+            widget.hooks.onChange.call(sNode, sNode.getState(), false, { id: 'conn' }, 'node-ui-switch')
+        })
+        emitted.should.containEql({ payload: false, topic: 'my/switch' })
+    })
+
+    it('should preserve stored payload and topic when control msg has explicit undefined payload and empty topic (#622)', async function () {
+        const flow2 = flow.map((node) => {
+            return node.id === 'node-ui-switch'
+                ? { ...node, passthru: false, topic: 'topic', topicType: 'msg' }
+                : { ...node }
+        })
+        await helper.load(nodeImports, flow2)
+        verifyFlowLoaded(helper, flow2)
+
+        const sNode = helper.getNode('node-ui-switch')
+        const complete = helper.getNode('helper-node-complete')
+
+        const waitComplete = (msg) => new Promise((resolve) => {
+            complete.once('input', () => resolve())
+            sNode.receive(msg)
+        })
+
+        await waitComplete({ payload: true, topic: 'my/switch' })
+        await waitComplete({ enabled: false, payload: undefined, topic: '' })
+
+        statestore.getProperty('node-ui-switch', 'enabled').should.equal(false)
+        sNode.getState().should.containEql({ payload: true, topic: 'my/switch' })
+    })
+
+    it('should still forward msg.topic and configured str topic on payload messages with passthru enabled (#622)', async function () {
+        await helper.load(nodeImports, flow)
+        verifyFlowLoaded(helper, flow)
+
+        const sNode = helper.getNode('node-ui-switch')
+        const helperAfterSwitch = helper.getNode('helper-node')
+
+        const outStr = await new Promise((resolve) => {
+            helperAfterSwitch.once('input', (msg) => resolve(msg))
+            sNode.receive({ payload: true })
+        })
+        outStr.should.containEql({ payload: true, topic: 'topic' })
+
+        helper.unload()
+        const flowMsgTopic = flow.map((node) => {
+            return node.id === 'node-ui-switch'
+                ? { ...node, passthru: true, topic: 'topic', topicType: 'msg' }
+                : { ...node }
+        })
+        await helper.load(nodeImports, flowMsgTopic)
+        const outMsg = await new Promise((resolve) => {
+            helper.getNode('helper-node').once('input', (msg) => resolve(msg))
+            helper.getNode('node-ui-switch').receive({ payload: true, topic: 'my/switch' })
+        })
+        outMsg.should.containEql({ payload: true, topic: 'my/switch' })
+    })
+
+    it('should preserve topic, state, and omit enabled on UI click across disable/enable with passthru=true and custom On/Off values (#622)', async function () {
+        const flowComment3 = flow.map((node) => {
+            return node.id === 'node-ui-switch'
+                ? {
+                    ...node,
+                    passthru: true,
+                    decouple: false,
+                    topic: 'topic',
+                    topicType: 'msg',
+                    onvalue: 'On',
+                    onvalueType: 'str',
+                    offvalue: 'Off',
+                    offvalueType: 'str'
+                }
+                : { ...node }
+        })
+        await helper.load(nodeImports, flowComment3)
+        verifyFlowLoaded(helper, flowComment3)
+
+        const base = helper.getNode('config-ui-base')
+        const sNode = helper.getNode('node-ui-switch')
+        const widget = base.ui.widgets.get('node-ui-switch')
+        const complete = helper.getNode('helper-node-complete')
+        const helperAfterSwitch = helper.getNode('helper-node')
+
+        const sendAndWaitBoth = (msg) => {
+            const p = Promise.all([
+                new Promise((resolve) => helperAfterSwitch.once('input', resolve)),
+                new Promise((resolve) => complete.once('input', resolve))
+            ]).then(([out]) => out)
+            sNode.receive(msg)
+            return p
+        }
+
+        const waitComplete = (msg) => new Promise((resolve) => {
+            complete.once('input', resolve)
+            sNode.receive(msg)
+        })
+
+        const toggle = (value) => new Promise((resolve) => {
+            helperAfterSwitch.once('input', resolve)
+            widget.hooks.onChange.call(sNode, sNode.getState(), value, { id: 'conn' }, 'node-ui-switch')
+        })
+
+        const firstOut = await sendAndWaitBoth({ payload: 'On', topic: 'the/topic' })
+        firstOut.should.containEql({ payload: 'On', topic: 'the/topic' })
+        sNode.getState().should.containEql({ payload: 'On', topic: 'the/topic' })
+
+        const toggleOff1 = await toggle(false)
+        toggleOff1.should.containEql({ payload: 'Off', topic: 'the/topic' })
+
+        const toggleOn1 = await toggle(true)
+        toggleOn1.should.containEql({ payload: 'On', topic: 'the/topic' })
+
+        await waitComplete({ enabled: false })
+        statestore.getProperty('node-ui-switch', 'enabled').should.equal(false)
+        sNode.getState().payload.should.equal('On')
+        sNode.getState().topic.should.equal('the/topic')
+        should(sNode.getState().enabled).be.undefined()
+
+        await waitComplete({ enabled: true })
+        statestore.getProperty('node-ui-switch', 'enabled').should.equal(true)
+        sNode.getState().payload.should.equal('On')
+        sNode.getState().topic.should.equal('the/topic')
+        should(sNode.getState().enabled).be.undefined()
+
+        const toggleOff2 = await toggle(false)
+        toggleOff2.should.containEql({ payload: 'Off', topic: 'the/topic' })
+        should(toggleOff2.enabled).be.undefined()
+    })
+
+    it('should retain UISwitch.vue state across disable/enable inputs and page reload (#622)', function () {
+        const switchVuePath = path.join(__dirname, '../../../ui/src/widgets/ui-switch/UISwitch.vue')
+        const src = fs.readFileSync(switchVuePath, 'utf8')
+        const scriptMatch = src.match(/<script>\n([\s\S]*?)\n<\/script>/)
+        if (!scriptMatch) {
+            throw new Error('UISwitch.vue is missing <script>')
+        }
+        const script = scriptMatch[1]
+            .replace("import DOMPurify from 'dompurify'\n", 'const DOMPurify = { sanitize: (value) => value }\n')
+            .replace(/import \{ mapState \} from 'vuex'.*\n/, 'const mapState = () => ({})\n')
+            .replace('export default ', 'module.exports = ')
+        const sandbox = { module: { exports: {} }, exports: {} }
+        vm.runInNewContext(script, sandbox, { filename: switchVuePath })
+        const component = sandbox.module.exports
+
+        const commits = []
+        const ctx = {
+            id: 'sw-1',
+            props: { evaluated: { on: 'On', off: 'Off' } },
+            selection: null,
+            loading: false,
+            messages: {},
+            $store: {
+                commit: (type, payload) => commits.push({ type, payload })
+            },
+            get value () {
+                return this.selection
+            }
+        }
+
+        component.methods.onInput.call(ctx, { payload: 'On', topic: 'the/topic' })
+        ctx.selection.should.equal('On')
+        component.computed.status.get.call(ctx).should.equal(true)
+        commits.should.have.length(1)
+
+        component.methods.onInput.call(ctx, { enabled: false })
+        ctx.selection.should.equal('On')
+        component.computed.status.get.call(ctx).should.equal(true)
+        commits.should.have.length(1)
+
+        component.methods.onInput.call(ctx, { enabled: true })
+        ctx.selection.should.equal('On')
+        component.computed.status.get.call(ctx).should.equal(true)
+        commits.should.have.length(1)
+
+        // Simulate reload: reset local selection and invoke onLoad with stored server state
+        ctx.selection = null
+        component.methods.onLoad.call(ctx, { payload: 'On', topic: 'the/topic' })
+        ctx.selection.should.equal('On')
+        component.computed.status.get.call(ctx).should.equal(true)
     })
 })
