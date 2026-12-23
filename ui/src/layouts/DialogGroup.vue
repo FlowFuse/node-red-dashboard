@@ -1,7 +1,7 @@
 <!-- eslint-disable vue/html-self-closing -->
 <template>
     <v-dialog v-if="group.groupType === 'dialog'" v-model="isActive" :persistent="persistent" :eager="group.keepLoaded" :class="{'nrdb-dialog--keep-loaded': group.keepLoaded}" :attach="`nrdb-ui-group-${group.id}`" :style="dialogStyles">
-        <v-card>
+        <v-card class="bg-group-background">
             <template v-if="group.showTitle" #title>
                 {{ group.name }}
             </template>
