@@ -105,10 +105,14 @@ function addConnectionCredentials (RED, msg, conn, config) {
         return item
     }
 
-    // Handle arrays and nested arrays
-    const processMsg = (data) => {
+    // Handle arrays and nested arrays. send() takes at most an array of outputs,
+    // each holding an array of messages, so nothing deeper is a message
+    const processMsg = (data, depth = 0) => {
         if (Array.isArray(data)) {
-            return data.map(item => processMsg(item))
+            if (depth >= 2) {
+                return data
+            }
+            return data.map(item => processMsg(item, depth + 1))
         } else if (typeof data === 'object' && data !== null) {
             return addClientData(data)
         }

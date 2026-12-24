@@ -142,6 +142,18 @@ describe('utils', function () {
             utils.addConnectionCredentials(RED(), 'text', conn, { includeClientData: false }).should.equal('text')
             should(utils.addConnectionCredentials(RED(), null, conn, { includeClientData: true })).be.null()
         })
+        it('drops a _client from messages in an array of outputs', function () {
+            const msg = utils.addConnectionCredentials(RED(), [[sent(), sent()], [sent()]], conn, { includeClientData: false })
+            msg.should.eql([[{ payload: 1 }, { payload: 1 }], [{ payload: 1 }]])
+        })
+        it('does not descend past an array of outputs', function () {
+            let deep = []
+            for (let i = 0; i < 20000; i++) {
+                deep = [deep]
+            }
+            const msg = utils.addConnectionCredentials(RED(), deep, conn, { includeClientData: false })
+            msg[0][0].should.equal(deep[0][0])
+        })
     })
 
     describe('addConnectionCredentials clientIpHeader', function () {
