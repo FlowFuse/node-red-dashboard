@@ -77,14 +77,31 @@ function getClientIp (RED, conn) {
     return ip || conn.handshake?.address
 }
 
+// msg properties that change how a widget is shown to every client
+// (options is the older form of ui_update.options on ui-dropdown)
+const CONTROL_PROPERTIES = ['ui_update', 'enabled', 'visible', 'class', 'options']
+
 /**
- * Adds socket/client data to a msg payload, if enabled. Any _client the client sent is removed.
- *
+ * Adds socket/client data to a msg payload, if enabled. Any _client the client sent is removed,
+ * and so are the control properties: they set what every client is shown, so only the flow can
+ * send them, never a client (even through the flow, e.g. a button wired to another widget).
+ * @param {Object} RED - Node-RED runtime
+ * @param {*} msg - the msg (or array of msgs)
+ * @param {Socket} conn - the client's socket
+ * @param {Object} config - the ui-base config
+ * @param {Object} [options]
+ * @param {boolean} [options.serverMsg] - msg was built by the server (e.g. the stored msg widget-change
+ * starts from), so keep its control properties
  */
-function addConnectionCredentials (RED, msg, conn, config) {
+function addConnectionCredentials (RED, msg, conn, config, { serverMsg = false } = {}) {
     const addClientData = (item) => {
         // _client is only ever set here, so drop whatever the client sent
         delete item._client
+        if (!serverMsg) {
+            for (const key of CONTROL_PROPERTIES) {
+                delete item[key]
+            }
+        }
         if (!config.includeClientData) {
             return item
         }
@@ -105,10 +122,14 @@ function addConnectionCredentials (RED, msg, conn, config) {
         return item
     }
 
-    // Handle arrays and nested arrays
-    const processMsg = (data) => {
+    // Handle arrays and nested arrays. send() takes at most an array of outputs,
+    // each holding an array of messages, so nothing deeper is a message
+    const processMsg = (data, depth = 0) => {
         if (Array.isArray(data)) {
-            return data.map(item => processMsg(item))
+            if (depth >= 2) {
+                return data
+            }
+            return data.map(item => processMsg(item, depth + 1))
         } else if (typeof data === 'object' && data !== null) {
             return addClientData(data)
         }

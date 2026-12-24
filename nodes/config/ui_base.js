@@ -666,48 +666,49 @@ module.exports = function (RED) {
          * @returns void
          */
         async function onAction (conn, id, msg) {
-            // Hooks API - onAction(conn, id, msg)
-            RED.plugins.getByType('node-red-dashboard-2').forEach(plugin => {
-                if (plugin.hooks?.onAction && msg) {
-                    msg = plugin.hooks.onAction(conn, id, msg)
-                }
-            })
-
-            if (!msg) {
-                // a plugin has made msg blank - meaning that we don't want to send it on
-                return
-            }
-
-            msg = addConnectionCredentials(RED, msg, conn, n)
-
-            // ensure msg is an object. Assume the incoming data is the payload if not
-            if (!msg || typeof msg !== 'object') {
-                msg = { payload: msg }
-            }
-
-            // get widget node and configuration
-            const { wNode, widgetConfig, widgetEvents } = getWidgetAndConfig(id)
-
-            // ensure we can get the requested widget from the runtime & that this widget has an onAction handler
-            if (!wNode || !widgetEvents.onAction) {
-                return // widget does not exist (e.g. deleted from NR and deployed BUT the ui page was not refreshed)
-            }
-
+            let wNode, widgetEvents
             // Wrap execution in a try/catch to ensure we don't crash Node-RED
             try {
-                msg = await appendTopic(RED, widgetConfig, wNode, msg)
+                // Hooks API - onAction(conn, id, msg)
+                RED.plugins.getByType('node-red-dashboard-2').forEach(plugin => {
+                    if (plugin.hooks?.onAction && msg) {
+                        msg = plugin.hooks.onAction(conn, id, msg)
+                    }
+                })
+
+                if (!msg) {
+                    // a plugin has made msg blank - meaning that we don't want to send it on
+                    return
+                }
+
+                msg = addConnectionCredentials(RED, msg, conn, n)
+
+                // ensure msg is an object. Assume the incoming data is the payload if not
+                if (!msg || typeof msg !== 'object') {
+                    msg = { payload: msg }
+                }
+
+                // get widget node and configuration
+                const widget = getWidgetAndConfig(id)
+                wNode = widget.wNode
+                widgetEvents = widget.widgetEvents
+
+                // ensure we can get the requested widget from the runtime & that this widget has an onAction handler
+                if (!wNode || !widgetEvents.onAction) {
+                    return // widget does not exist (e.g. deleted from NR and deployed BUT the ui page was not refreshed)
+                }
+
+                msg = await appendTopic(RED, widget.widgetConfig, wNode, msg)
 
                 // pre-process the msg before send on the msg (if beforeSend is defined)
                 if (widgetEvents?.beforeSend && typeof widgetEvents.beforeSend === 'function') {
-                    msg = await widgetEvents.beforeSend(msg)
+                    msg = await statestore.runForClientMessage(() => widgetEvents.beforeSend(msg))
                 }
 
                 // send the msg onwards
                 wNode.send(msg)
             } catch (error) {
-                let errorHandler = typeof (widgetEvents.onError) === 'function' ? widgetEvents.onError : null
-                errorHandler = errorHandler || (typeof wNode.error === 'function' ? wNode.error : node.error)
-                errorHandler && errorHandler(error)
+                reportWidgetError(error, wNode, widgetEvents)
             }
         }
 
@@ -727,20 +728,6 @@ module.exports = function (RED) {
             if (!wNode) {
                 return // widget does not exist any more (e.g. deleted from NR and deployed BUT the ui page was not refreshed)
             }
-            let msg = datastore.get(id) || {}
-
-            RED.plugins.getByType('node-red-dashboard-2').forEach(plugin => {
-                if (plugin.hooks?.onChange) {
-                    msg = plugin.hooks.onChange(conn, id, msg)
-                }
-            })
-
-            if (!msg) {
-                // a plugin has made msg blank - meaning that we don't want to send it on
-                return
-            }
-
-            msg = addConnectionCredentials(RED, msg, conn, n)
 
             async function defaultHandler (msg, value, conn, id) {
                 if (typeof (value) === 'object' && value !== null && hasProperty(value, 'payload')) {
@@ -752,7 +739,7 @@ module.exports = function (RED) {
                 msg = await appendTopic(RED, widgetConfig, wNode, msg)
 
                 if (widgetEvents?.beforeSend) {
-                    msg = await widgetEvents.beforeSend(msg)
+                    msg = await statestore.runForClientMessage(() => widgetEvents.beforeSend(msg))
                 }
                 datastore.save(n, wNode, msg)
                 const exclude = [conn.id] // sync this change to all clients with the same widget
@@ -762,15 +749,29 @@ module.exports = function (RED) {
 
             // wrap execution in a try/catch to ensure we don't crash Node-RED
             try {
+                let msg = datastore.get(id) || {}
+
+                RED.plugins.getByType('node-red-dashboard-2').forEach(plugin => {
+                    if (plugin.hooks?.onChange) {
+                        msg = plugin.hooks.onChange(conn, id, msg)
+                    }
+                })
+
+                if (!msg) {
+                    // a plugin has made msg blank - meaning that we don't want to send it on
+                    return
+                }
+
+                // msg is the stored msg, only its payload comes from the client
+                msg = addConnectionCredentials(RED, msg, conn, n, { serverMsg: true })
+
                 // Most of the time, we can just use this default handler,
                 // but sometimes a node needs to do something specific (e.g. ui-switch)
                 const handler = typeof (widgetEvents.onChange) === 'function' ? widgetEvents.onChange : defaultHandler
                 await handler(msg, value, conn, id)
             } catch (error) {
                 console.log(error)
-                let errorHandler = typeof (widgetEvents.onError) === 'function' ? widgetEvents.onError : null
-                errorHandler = errorHandler || (typeof wNode.error === 'function' ? wNode.error : node.error)
-                errorHandler && errorHandler(error)
+                reportWidgetError(error, wNode, widgetEvents)
             }
         }
 
@@ -793,22 +794,9 @@ module.exports = function (RED) {
                 return // widget does not exist any more (e.g. deleted from NR and deployed BUT the ui page was not refreshed)
             }
 
-            RED.plugins.getByType('node-red-dashboard-2').forEach(plugin => {
-                if (plugin.hooks?.onSend) {
-                    msg = plugin.hooks.onSend(conn, id, msg)
-                }
-            })
-
-            if (!msg) {
-                // a plugin has made msg blank - meaning that we don't want to send it on
-                return
-            }
-
-            msg = addConnectionCredentials(RED, msg, conn, n)
-
             async function defaultHandler (value) {
                 if (widgetEvents?.beforeSend) {
-                    msg = await widgetEvents.beforeSend(msg)
+                    msg = await statestore.runForClientMessage(() => widgetEvents.beforeSend(msg))
                 }
                 datastore.save(n, wNode, msg)
                 wNode.send(msg) // send the msg onwards
@@ -816,23 +804,34 @@ module.exports = function (RED) {
 
             // wrap execution in a try/catch to ensure we don't crash Node-RED
             try {
+                RED.plugins.getByType('node-red-dashboard-2').forEach(plugin => {
+                    if (plugin.hooks?.onSend) {
+                        msg = plugin.hooks.onSend(conn, id, msg)
+                    }
+                })
+
+                if (!msg) {
+                    // a plugin has made msg blank - meaning that we don't want to send it on
+                    return
+                }
+
+                msg = addConnectionCredentials(RED, msg, conn, n)
+
                 // Most of the time, we can just use this default handler,
                 // but sometimes a node needs to do something specific (e.g. ui-switch)
                 const handler = typeof (widgetEvents.onSend) === 'function' ? widgetEvents.onSend : defaultHandler
                 await handler(msg)
             } catch (error) {
                 console.log(error)
-                let errorHandler = typeof (widgetEvents.onError) === 'function' ? widgetEvents.onError : null
-                errorHandler = errorHandler || (typeof wNode.error === 'function' ? wNode.error : node.error)
-                errorHandler && errorHandler(error)
+                reportWidgetError(error, wNode, widgetEvents)
             }
         }
 
         async function onLoad (conn, id, msg) {
             // console.log('conn:' + conn.id, 'on:widget-load:' + id, msg)
 
-            if (!id) {
-                console.error('No widget id provided for widget-load event')
+            if (!id || typeof id !== 'string') {
+                console.error('No valid widget id provided for widget-load event')
                 return
             }
 
@@ -861,11 +860,30 @@ module.exports = function (RED) {
             }
             // wrap execution in a try/catch to ensure we don't crash Node-RED
             try {
-                handler()
+                await handler()
             } catch (error) {
-                let errorHandler = typeof (widgetEvents.onError) === 'function' ? widgetEvents.onError : null
-                errorHandler = errorHandler || (typeof wNode.error === 'function' ? wNode.error : node.error)
-                errorHandler && errorHandler(error)
+                reportWidgetError(error, wNode, widgetEvents)
+            }
+        }
+
+        /**
+         * Reports an error from a socket event handler without letting it escape.
+         * Uses the widget's onError hook, else the widget node, else this ui-base node.
+         * @param {Error} error - the error to report
+         * @param {Object} [wNode] - the widget node, if it was found
+         * @param {Object} [widgetEvents] - the widget's hooks, if it was found
+         */
+        function reportWidgetError (error, wNode, widgetEvents) {
+            try {
+                if (typeof widgetEvents?.onError === 'function') {
+                    widgetEvents.onError(error)
+                } else if (typeof wNode?.error === 'function') {
+                    wNode.error(error)
+                } else {
+                    node.error(error)
+                }
+            } catch (_err) {
+                console.error(error)
             }
         }
 
@@ -875,8 +893,10 @@ module.exports = function (RED) {
          * @returns {Object} - { wNode, widgetConfig, widgetEvents, widget }
          */
         function getWidgetAndConfig (id) {
-            // node.ui?.widgets is empty?
-            // themes, groups, etc. are not empty?
+            // only look up widgets registered on this ui-base
+            if (typeof id !== 'string' || !node.ui?.widgets?.has(id)) {
+                return { wNode: undefined, widgetConfig: {}, widgetEvents: {}, widget: undefined }
+            }
             const wNode = RED.nodes.getNode(id)
             const widget = node.ui?.widgets?.get(id)
             const widgetConfig = widget?.props || {}

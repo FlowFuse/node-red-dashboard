@@ -15,13 +15,18 @@ module.exports = function (RED) {
                     const wNode = RED.nodes.getNode(node.id)
                     if (!wNode) {
                         console.log('ui-event node not found', id)
+                        return
                     }
                     // possible to send to all ui-event nodes,
                     // or just a specific one specified by id
-                    if ((wNode && id === node.id) || id === 'all') {
-                        // this was sent by this particular node
-                        msg = addConnectionCredentials(RED, msg, conn, ui)
-                        wNode.send(msg)
+                    if (id === node.id || id === 'all') {
+                        // wrap execution in a try/catch to ensure we don't crash Node-RED
+                        try {
+                            msg = addConnectionCredentials(RED, msg, conn, ui)
+                            wNode.send(msg)
+                        } catch (error) {
+                            wNode.error(error)
+                        }
                     }
                 }
             }
