@@ -99,14 +99,27 @@ module.exports = function (RED) {
          */
         function clearOldCategoricalPoints () {
             const points = datastore.get(node.id)
-            const latestSet = {}
+            // a Map keeps the order in which each category/series combination first appeared
+            const latestSet = new Map()
             for (const item of points) {
-                const { category, x } = item._datapoint
-                const key = JSON.stringify([category, x]) // a unique key for each category/series combination
-                latestSet[key] = item
+                // item._datapoint may be a single point or, e.g. with JSON series, an array of points
+                for (const point of [].concat(item._datapoint)) {
+                    const { category, x } = point
+                    const key = JSON.stringify([category, x]) // a unique key for each category/series combination
+                    latestSet.set(key, { item, point })
+                }
             }
 
-            const filtered = Object.values(latestSet)
+            // regroup the surviving points by the message they arrived in
+            const kept = new Map()
+            for (const { item, point } of latestSet.values()) {
+                if (!kept.has(item)) {
+                    kept.set(item, [])
+                }
+                kept.get(item).push(point)
+            }
+
+            const filtered = Array.from(kept, ([item, live]) => Array.isArray(item._datapoint) ? { ...item, _datapoint: live } : item)
             datastore.save(base, node, filtered)
         }
 
