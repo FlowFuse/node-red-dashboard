@@ -17,12 +17,13 @@
 
         <v-main :class="{'nrdb-edit-mode': editMode}">
             <v-navigation-drawer
-                v-if="effectiveNavigationStyle !== 'hidden'"
+                v-if="!['none', 'hidden'].includes(effectiveNavigationStyle)"
                 v-model="drawer"
                 :rail="rail"
                 :rail-width="68"
                 data-el="nav-drawer"
-                :mobile-breakpoint="['none', 'fixed'].includes(effectiveNavigationStyle) ? '0' : 'md'"
+                :mobile-breakpoint="effectiveNavigationStyle === 'fixed' ? '0' : 'md'"
+                :touchless="['fixed', 'icon'].includes(effectiveNavigationStyle)"
                 :temporary="effectiveNavigationStyle === 'temporary'"
                 :permanent="effectiveNavigationStyle === 'icon'"
                 :style="{'position': navPosition}"
