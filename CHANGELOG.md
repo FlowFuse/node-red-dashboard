@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.41.1](https://github.com/FlowFuse/node-red-dashboard/compare/v1.41.0...v1.41.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* Sanitize every ui-text value and HTML table cell ([da84cab](https://github.com/FlowFuse/node-red-dashboard/commit/da84cab88fa011ca368094bddf5b3f4bf62171a2))
+* **ui-base:** load assets when reloading a nested page ([#2461](https://github.com/FlowFuse/node-red-dashboard/issues/2461)) ([f79bc4e](https://github.com/FlowFuse/node-red-dashboard/commit/f79bc4ed5347acb3aa24473c2efbfadb24959f8f))
+* **ui-table:** HTML cells no longer render iframe, script or style blocks, use a ui-template for those ([da84cab](https://github.com/FlowFuse/node-red-dashboard/commit/da84cab88fa011ca368094bddf5b3f4bf62171a2))
+* **ui:** ignore Enter key during IME composition in text input and notification prompt ([#2490](https://github.com/FlowFuse/node-red-dashboard/issues/2490)) ([8b90cb7](https://github.com/FlowFuse/node-red-dashboard/commit/8b90cb7826013b904c30bb2d905865265afd0166))
+* Use a Map for the client store ([#2492](https://github.com/FlowFuse/node-red-dashboard/issues/2492)) ([cf61cd0](https://github.com/FlowFuse/node-red-dashboard/commit/cf61cd0501144137c1d635eace43dd7cfc87066b))
+
 ## [1.41.0](https://github.com/FlowFuse/node-red-dashboard/compare/v1.40.1...v1.41.0) (2026-12-17)
 
 
