@@ -8,7 +8,7 @@ const should = require('should')
 
 const statestore = require('../../../nodes/store/state.js')
 const { testData1 } = require('../fixtures/index.js')
-const { verifyFlowLoaded } = require('../utils.js')
+const { verifyFlowLoaded, stopServer } = require('../utils.js')
 
 const testFlow1 = testData1.flows
 const nodeImports = testData1.getImports(null, ['ui_notification'])
@@ -43,14 +43,14 @@ describe('ui-notification topic', function () {
         helper.startServer(done)
     })
 
-    afterEach(function (done) {
+    afterEach(async function () {
         if (base && base.uiShared) {
             socketIds.forEach(id => delete base.uiShared.connections[id])
         }
         socketIds.length = 0
         base = null
-        helper.unload()
-        helper.stopServer(done)
+        await helper.unload()
+        await stopServer(helper)
     })
 
     const flow = [
@@ -228,10 +228,10 @@ describe('ui-notification progressColor', function () {
             helper.startServer(done)
         })
 
-        afterEach(function (done) {
+        afterEach(async function () {
             statestore.reset('node-ui-notification')
-            helper.unload()
-            helper.stopServer(done)
+            await helper.unload()
+            await stopServer(helper)
         })
 
         const flow = [

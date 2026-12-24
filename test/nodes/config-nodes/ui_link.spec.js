@@ -3,7 +3,7 @@ const should = require('should') // eslint-disable-line no-unused-vars
 
 // load test 1 standard test data (base, page, group, theme) plus a link
 const { testData1 } = require('../fixtures/index.js')
-const { verifyFlowLoaded } = require('../utils.js')
+const { verifyFlowLoaded, stopServer } = require('../utils.js')
 const testFlow1 = testData1.flows
 const nodeImports = testData1.getImports(['ui_link'], ['ui_button'])
 
@@ -14,9 +14,9 @@ describe('ui-link config node', function () {
         helper.startServer(done)
     })
 
-    afterEach(function (done) {
-        helper.unload()
-        helper.stopServer(done)
+    afterEach(async function () {
+        await helper.unload()
+        await stopServer(helper)
     })
 
     const link = {

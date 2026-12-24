@@ -3,7 +3,7 @@ const should = require('should')
 
 // load test 1 standard test data (base, page, group, theme, slider)
 const { testData1 } = require('../fixtures/index.js')
-const { verifyFlowLoaded } = require('../utils.js')
+const { verifyFlowLoaded, stopServer } = require('../utils.js')
 const testFlow1 = testData1.flows
 const nodeImports = testData1.getImports(null, ['ui_slider'])
 
@@ -14,9 +14,9 @@ describe('ui-slider node', function () {
         helper.startServer(done)
     })
 
-    afterEach(function (done) {
-        helper.unload()
-        helper.stopServer(done)
+    afterEach(async function () {
+        await helper.unload()
+        await stopServer(helper)
     })
 
     const flow = [
@@ -93,14 +93,21 @@ describe('ui-slider node', function () {
         await helper.load(nodeImports, flow)
         verifyFlowLoaded(helper, flow)
 
-        const sNode = helper.getNode('node-ui-slider')
-        const hNode = helper.getNode('helper-node')
-        hNode.on('input', (msg) => {
-            // check the message passed to the next node contains the correct topic
-            msg.should.have.property('topic', 'topic')
-        })
+        await new Promise((resolve, reject) => {
+            const sNode = helper.getNode('node-ui-slider')
+            const hNode = helper.getNode('helper-node')
+            hNode.on('input', (msg) => {
+                try {
+                    // check the message passed to the next node contains the correct topic
+                    msg.should.have.property('topic', 'topic')
+                    resolve()
+                } catch (err) {
+                    reject(err)
+                }
+            })
 
-        sNode.receive({ payload: true })
+            sNode.receive({ payload: true })
+        })
     })
 
     it('should not send on msg if passthru is set to false', async function () {

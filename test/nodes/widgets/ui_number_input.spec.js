@@ -6,7 +6,7 @@ const statestore = require('../../../nodes/store/state.js')
 // load test 1 standard test data (base, page, group, theme, slider)
 // eslint-disable-next-line no-unused-vars
 const { testData1 } = require('../fixtures/index.js')
-const { verifyFlowLoaded } = require('../utils.js')
+const { verifyFlowLoaded, stopServer } = require('../utils.js')
 const testFlow1 = testData1.flows
 const nodeImports = testData1.getImports(null, ['ui_number_input'])
 
@@ -17,10 +17,10 @@ describe('ui-number-input node', function () {
         helper.startServer(done)
     })
 
-    afterEach(function (done) {
-        helper.unload()
+    afterEach(async function () {
+        await helper.unload()
         statestore.reset('node-ui-number-input')
-        helper.stopServer(done)
+        await stopServer(helper)
     })
 
     const flow = [
@@ -93,17 +93,25 @@ describe('ui-number-input node', function () {
     })
 
     it('should set topic on any messages emitted from this node', async function () {
-        await helper.load(nodeImports, flow)
-        verifyFlowLoaded(helper, flow)
+        const flowWithTopic = flow.map(node => node.id === 'node-ui-number-input' ? { ...node, topic: 'topic', topicType: 'str' } : { ...node })
+        await helper.load(nodeImports, flowWithTopic)
+        verifyFlowLoaded(helper, flowWithTopic)
 
-        const sNode = helper.getNode('node-ui-number-input')
-        const hNode = helper.getNode('helper-node')
-        hNode.on('input', (msg) => {
-            // check the message passed to the next node contains the correct topic
-            msg.should.have.property('topic', 'topic')
+        await new Promise((resolve, reject) => {
+            const sNode = helper.getNode('node-ui-number-input')
+            const hNode = helper.getNode('helper-node')
+            hNode.on('input', (msg) => {
+                try {
+                    // check the message passed to the next node contains the correct topic
+                    msg.should.have.property('topic', 'topic')
+                    resolve()
+                } catch (err) {
+                    reject(err)
+                }
+            })
+
+            sNode.receive({ payload: true })
         })
-
-        sNode.receive({ payload: true })
     })
 
     it('should not send on msg if passthru is set to false', async function () {

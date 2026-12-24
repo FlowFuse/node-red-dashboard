@@ -7,8 +7,12 @@ const axios = require('axios')
 const helper = require('node-red-node-test-helper')
 const should = require('should')
 
+const datastore = require('../../../nodes/store/data.js')
+const statestore = require('../../../nodes/store/state.js')
+
 // load test 1 standard test data (base, page, group, theme) plus a text widget
 const { testData1 } = require('../fixtures/index.js')
+const { stopServer } = require('../utils.js')
 const testFlow1 = testData1.flows
 const nodeImports = testData1.getImports(null, ['ui_text'])
 
@@ -19,9 +23,9 @@ describe('ui-base config node', function () {
         helper.startServer(done)
     })
 
-    afterEach(function (done) {
-        helper.unload()
-        helper.stopServer(done)
+    afterEach(async function () {
+        await helper.unload()
+        await stopServer(helper)
     })
 
     describe('reloading a page', function () {
@@ -421,6 +425,387 @@ describe('ui-base config node', function () {
             helper.log().resetHistory()
             await helper.request().post(endpoint).send({ name: 'elementSizer', type: 'cap-node-over' }).expect(204)
             deprecationWarnings().should.have.length(0)
+        })
+    })
+
+    describe('widget socket events, client filtering, and deregistration', function () {
+        const { io } = require('socket.io-client')
+
+        const widgetImports = testData1.getImports(null, ['ui_text', 'ui_file_input', 'ui_slider', 'ui_notification'])
+
+        let sockets = []
+        let red = null
+        let origGetByType = null
+        let origHttpNodeRoot
+        let hasOrigHttpNodeRoot = false
+        const touchedIds = ['w-action', 'w-slider', 'w-text', 'w-notif']
+
+        function withRuntime ({ plugins = [] } = {}) {
+            return function (RED) {
+                red = RED
+                origGetByType = RED.plugins.getByType
+                hasOrigHttpNodeRoot = Object.prototype.hasOwnProperty.call(RED.settings, 'httpNodeRoot')
+                origHttpNodeRoot = RED.settings.httpNodeRoot
+                RED.plugins.getByType = (type) => type === 'node-red-dashboard-2' ? plugins : []
+                RED.settings.httpNodeRoot = '/'
+            }
+        }
+
+        function baseFlow () {
+            return [
+                ...JSON.parse(JSON.stringify(testFlow1)),
+                { id: 'tab-id', type: 'tab', label: 'Flow 1' },
+                { id: 'h-action', type: 'helper', z: 'tab-id' },
+                { id: 'h-slider', type: 'helper', z: 'tab-id' },
+                {
+                    id: 'w-action',
+                    type: 'ui-file-input',
+                    z: 'tab-id',
+                    group: 'config-ui-group',
+                    label: 'Upload',
+                    topic: 'action/topic',
+                    topicType: 'str',
+                    wires: [['h-action']]
+                },
+                {
+                    id: 'w-slider',
+                    type: 'ui-slider',
+                    z: 'tab-id',
+                    group: 'config-ui-group',
+                    label: 'Level',
+                    topic: 'slider/topic',
+                    topicType: 'str',
+                    min: 0,
+                    max: 100,
+                    step: 1,
+                    wires: [['h-slider']]
+                },
+                {
+                    id: 'w-text',
+                    type: 'ui-text',
+                    z: 'tab-id',
+                    group: 'config-ui-group',
+                    label: 'Status',
+                    format: '{{msg.payload}}',
+                    layout: 'row-spread',
+                    wires: []
+                },
+                {
+                    id: 'w-notif',
+                    type: 'ui-notification',
+                    z: 'tab-id',
+                    ui: 'config-ui-base',
+                    name: 'Notif',
+                    wires: []
+                }
+            ]
+        }
+
+        function fetchToken () {
+            const app = helper.getNode('config-ui-base').uiShared.app
+            return new Promise((resolve, reject) => {
+                const server = http.createServer(app).listen(0, '127.0.0.1', () => {
+                    http.get({ host: '127.0.0.1', port: server.address().port, path: '/ui/_setup' }, (res) => {
+                        let data = ''
+                        res.on('data', (chunk) => { data += chunk })
+                        res.on('end', () => {
+                            server.close()
+                            resolve(JSON.parse(data).socketio.auth.connectionToken)
+                        })
+                    }).on('error', (err) => {
+                        server.close()
+                        reject(err)
+                    })
+                })
+            })
+        }
+
+        async function connectClient (clientId) {
+            const connectionToken = await fetchToken()
+            const socket = io(helper.url(), {
+                path: '/ui/socket.io',
+                reconnection: false,
+                auth: { connectionToken },
+                query: clientId ? { clientId } : {}
+            })
+            sockets.push(socket)
+            await new Promise((resolve, reject) => {
+                socket.once('connect', resolve)
+                socket.once('connect_error', reject)
+            })
+            return socket
+        }
+
+        function onceEvent (emitter, event, timeout = 1000) {
+            return new Promise((resolve, reject) => {
+                const timer = setTimeout(() => reject(new Error(`timed out waiting for ${event}`)), timeout)
+                emitter.once(event, (...args) => {
+                    clearTimeout(timer)
+                    resolve(args)
+                })
+            })
+        }
+
+        function wait (ms = 60) {
+            return new Promise((resolve) => setTimeout(resolve, ms))
+        }
+
+        afterEach(function () {
+            sockets.forEach(s => s.close())
+            sockets = []
+            touchedIds.forEach(id => {
+                statestore.reset(id)
+                datastore.clear(id)
+            })
+            if (red) {
+                if (origGetByType) {
+                    red.plugins.getByType = origGetByType
+                    origGetByType = null
+                }
+                delete red.settings.dashboard
+                if (hasOrigHttpNodeRoot) {
+                    red.settings.httpNodeRoot = origHttpNodeRoot
+                    origHttpNodeRoot = undefined
+                    hasOrigHttpNodeRoot = false
+                } else {
+                    delete red.settings.httpNodeRoot
+                }
+                red = null
+            }
+        })
+
+        describe('widget-action', function () {
+            it('forwards payload with topic and server-supplied _client, stripping forged _client fields', async function () {
+                await helper.load([withRuntime(), ...widgetImports], baseFlow())
+                const sock = await connectClient('client-a')
+                const received = onceEvent(helper.getNode('h-action'), 'input')
+
+                sock.emit('widget-action', 'w-action', {
+                    payload: 'clicked',
+                    _client: { socketId: 'forged', role: 'admin' }
+                })
+
+                const [msg] = await received
+                msg.should.have.property('payload', 'clicked')
+                msg.should.have.property('topic', 'action/topic')
+                msg._client.should.have.property('socketId', sock.id)
+                msg._client.should.have.property('clientId', 'client-a')
+                msg._client.should.not.have.property('role')
+            })
+
+            it('wraps a non-object payload into { payload }', async function () {
+                await helper.load([withRuntime(), ...widgetImports], baseFlow())
+                const sock = await connectClient('client-a')
+                const received = onceEvent(helper.getNode('h-action'), 'input')
+
+                sock.emit('widget-action', 'w-action', 'plain-value')
+
+                const [msg] = await received
+                msg.should.have.property('payload', 'plain-value')
+                msg.should.have.property('topic', 'action/topic')
+            })
+
+            it('ignores unknown widget ids and widgets without onAction', async function () {
+                await helper.load([withRuntime(), ...widgetImports], baseFlow())
+                const sock = await connectClient('client-a')
+                let forwarded = false
+                helper.getNode('h-slider').on('input', () => { forwarded = true })
+
+                sock.emit('widget-action', 'does-not-exist', { payload: 'x' })
+                sock.emit('widget-action', 'w-slider', { payload: 5 })
+                await wait()
+
+                forwarded.should.be.false()
+            })
+
+            it('allows plugin hooks.onAction to transform or drop a message', async function () {
+                const plugin = {
+                    hooks: {
+                        onAction: (_conn, _id, msg) => msg.drop ? null : { ...msg, transformed: true }
+                    }
+                }
+                await helper.load([withRuntime({ plugins: [plugin] }), ...widgetImports], baseFlow())
+                const sock = await connectClient('client-a')
+                const seen = []
+                helper.getNode('h-action').on('input', (msg) => seen.push(msg))
+
+                sock.emit('widget-action', 'w-action', { payload: 'drop-me', drop: true })
+                sock.emit('widget-action', 'w-action', { payload: 'keep-me' })
+                await wait()
+
+                seen.should.have.length(1)
+                seen[0].should.have.property('payload', 'keep-me')
+                seen[0].should.have.property('transformed', true)
+            })
+        })
+
+        describe('widget-change', function () {
+            it('saves to datastore, forwards downstream with topic, and syncs only other clients', async function () {
+                await helper.load([withRuntime(), ...widgetImports], baseFlow())
+                const sockA = await connectClient('client-a')
+                const sockB = await connectClient('client-b')
+                let syncedA = false
+                sockA.on('widget-sync:w-slider', () => { syncedA = true })
+                const syncedB = onceEvent(sockB, 'widget-sync:w-slider')
+                const forwarded = onceEvent(helper.getNode('h-slider'), 'input')
+
+                sockA.emit('widget-change', 'w-slider', 42)
+
+                const [msg] = await forwarded
+                const [syncMsg] = await syncedB
+                await wait()
+
+                msg.should.have.property('payload', 42)
+                msg.should.have.property('topic', 'slider/topic')
+                syncMsg.should.have.property('payload', 42)
+                datastore.get('w-slider').should.have.property('payload', 42)
+                syncedA.should.be.false()
+            })
+
+            it('unwraps { payload } objects and honors plugin hooks.onChange dropping the msg', async function () {
+                let drop = true
+                const plugin = {
+                    hooks: {
+                        onChange: (_conn, _id, msg) => drop ? null : msg
+                    }
+                }
+                await helper.load([withRuntime({ plugins: [plugin] }), ...widgetImports], baseFlow())
+                const sockA = await connectClient('client-a')
+                const seen = []
+                helper.getNode('h-slider').on('input', (msg) => seen.push(msg))
+
+                sockA.emit('widget-change', 'w-slider', { payload: 10 })
+                await wait()
+                seen.should.have.length(0)
+
+                drop = false
+                const forwarded = onceEvent(helper.getNode('h-slider'), 'input')
+                sockA.emit('widget-change', 'w-slider', { payload: 25 })
+                const [msg] = await forwarded
+                msg.should.have.property('payload', 25)
+            })
+        })
+
+        describe('widget-load', function () {
+            it('emits stored data and state back to the requesting socket', async function () {
+                await helper.load([withRuntime(), ...widgetImports], baseFlow())
+                const base = helper.getNode('config-ui-base')
+                const tNode = helper.getNode('w-text')
+                datastore.save(base, tNode, { payload: 'hello' })
+                statestore.set(base, tNode, { payload: 'hello' }, 'label', 'Updated')
+
+                const sock = await connectClient('client-a')
+                const loaded = onceEvent(sock, 'widget-load:w-text')
+                sock.emit('widget-load', 'w-text')
+
+                const [msg, state] = await loaded
+                msg.should.have.property('payload', 'hello')
+                state.should.have.property('label', 'Updated')
+            })
+
+            it('emits nothing when no data/state exist or widget id is unknown', async function () {
+                await helper.load([withRuntime(), ...widgetImports], baseFlow())
+                const sock = await connectClient('client-a')
+                let emitted = false
+                sock.on('widget-load:ui-custom-empty', () => { emitted = true })
+                sock.on('widget-load:missing-widget', () => { emitted = true })
+
+                sock.emit('widget-load', 'ui-custom-empty')
+                sock.emit('widget-load', 'missing-widget')
+                await wait()
+
+                emitted.should.be.false()
+            })
+        })
+
+        describe('acceptsClientConfig filtering and exclude', function () {
+            it('targets only matching socketId or clientId for widget types in acceptsClientConfig', async function () {
+                await helper.load([withRuntime(), ...widgetImports], baseFlow())
+                const sockA = await connectClient('client-a')
+                const sockB = await connectClient('client-b')
+                const nNode = helper.getNode('w-notif')
+
+                const seenA = []
+                const seenB = []
+                sockA.on('msg-input:w-notif', (msg) => seenA.push(msg))
+                sockB.on('msg-input:w-notif', (msg) => seenB.push(msg))
+
+                nNode.receive({ payload: 'by-socket', _client: { socketId: sockA.id } })
+                nNode.receive({ payload: 'by-client', _client: { clientId: 'client-b' } })
+                await wait()
+
+                seenA.map(m => m.payload).should.eql(['by-socket'])
+                seenB.map(m => m.payload).should.eql(['by-client'])
+            })
+
+            it('broadcasts to all clients for widget types not in acceptsClientConfig', async function () {
+                await helper.load([withRuntime(), ...widgetImports], baseFlow())
+                const sockA = await connectClient('client-a')
+                const sockB = await connectClient('client-b')
+                const tNode = helper.getNode('w-text')
+
+                const gotA = onceEvent(sockA, 'msg-input:w-text')
+                const gotB = onceEvent(sockB, 'msg-input:w-text')
+                tNode.receive({ payload: 'everyone', _client: { socketId: sockA.id } })
+
+                const [msgA] = await gotA
+                const [msgB] = await gotB
+                msgA.should.have.property('payload', 'everyone')
+                msgB.should.have.property('payload', 'everyone')
+            })
+
+            it('excludes socket ids passed in base.emit exclude list', async function () {
+                await helper.load([withRuntime(), ...widgetImports], baseFlow())
+                const base = helper.getNode('config-ui-base')
+                const sockA = await connectClient('client-a')
+                const sockB = await connectClient('client-b')
+                let gotA = false
+                sockA.on('custom-evt', () => { gotA = true })
+                const gotB = onceEvent(sockB, 'custom-evt')
+
+                base.emit('custom-evt', { ok: true }, null, [sockA.id])
+                const [msgB] = await gotB
+                await wait()
+
+                msgB.should.eql({ ok: true })
+                gotA.should.be.false()
+            })
+        })
+
+        describe('deregister', function () {
+            it('removes widget and detaches its custom onSocket handlers from connected sockets', async function () {
+                await helper.load([withRuntime(), ...widgetImports], baseFlow())
+                const base = helper.getNode('config-ui-base')
+                const clientSock = await connectClient('client-a')
+                const serverSock = base.uiShared.connections[clientSock.id]
+                const fakeWidgetNode = { id: 'fake-custom-widget', type: 'ui-custom', on () {} }
+                let calls = 0
+
+                base.register(null, null, fakeWidgetNode, { id: 'fake-custom-widget' }, {
+                    onSocket: {
+                        'custom-test': () => { calls++ }
+                    }
+                })
+                serverSock.listenerCount('custom-test').should.equal(1)
+
+                base.deregister(null, null, fakeWidgetNode)
+                base.ui.widgets.has('fake-custom-widget').should.be.false()
+                serverSock.listenerCount('custom-test').should.equal(0)
+                calls.should.equal(0)
+            })
+
+            it('removes groups and pages from ui-base maps', async function () {
+                await helper.load([withRuntime(), ...widgetImports], baseFlow())
+                const base = helper.getNode('config-ui-base')
+                const group = base.ui.groups.get('config-ui-group')
+                const page = base.ui.pages.get('config-ui-page')
+
+                base.deregister(null, group)
+                base.ui.groups.has('config-ui-group').should.be.false()
+
+                base.deregister(page)
+                base.ui.pages.has('config-ui-page').should.be.false()
+            })
         })
     })
 })
