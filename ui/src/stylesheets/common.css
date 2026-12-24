@@ -411,6 +411,14 @@ NB! supresses the gridarea for messages, but those are not in use*/
 .nrdb-ui-slider .v-slider.v-input--horizontal{
     grid-template-rows: auto 0;
 }
+.nrdb-ui-slider .v-slider > .v-input__prepend,
+.nrdb-ui-slider .v-slider > .v-input__append {
+    gap: 12px;
+}
+.nrdb-ui-slider .v-slider.v-input--vertical > .v-input__prepend,
+.nrdb-ui-slider .v-slider.v-input--vertical > .v-input__append {
+    justify-content: center;
+}
 .nrdb-ui-slider  .v-slider-track__ticks {
     height: calc(var(--v-slider-tick-size));
     z-index: -1;
