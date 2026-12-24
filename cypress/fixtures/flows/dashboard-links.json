@@ -1,0 +1,96 @@
+[
+    {
+        "id": "node-red-tab-links",
+        "type": "tab",
+        "label": "UI Links",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "dashboard-ui-base",
+        "type": "ui-base",
+        "name": "UI Name",
+        "path": "/dashboard",
+        "navigationStyle": "fixed",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ]
+    },
+    {
+        "id": "dashboard-ui-theme",
+        "type": "ui-theme",
+        "name": "Theme Name",
+        "colors": {
+            "surface": "#ffffff",
+            "primary": "#0094ce",
+            "bgPage": "#eeeeee",
+            "groupBg": "#ffffff",
+            "groupOutline": "#cccccc"
+        }
+    },
+    {
+        "id": "dashboard-ui-page-1",
+        "type": "ui-page",
+        "name": "Page 1",
+        "ui": "dashboard-ui-base",
+        "path": "/page1",
+        "icon": "",
+        "layout": "grid",
+        "theme": "dashboard-ui-theme",
+        "order": 1,
+        "className": "",
+        "visible": true,
+        "disabled": false
+    },
+    {
+        "id": "dashboard-ui-link-blank",
+        "type": "ui-link",
+        "name": "External Docs",
+        "ui": "dashboard-ui-base",
+        "path": "https://dashboard.flowfuse.com",
+        "icon": "open-in-new",
+        "order": 2,
+        "target": "_blank",
+        "visible": true,
+        "disabled": false
+    },
+    {
+        "id": "dashboard-ui-link-self",
+        "type": "ui-link",
+        "name": "Same Tab Link",
+        "ui": "dashboard-ui-base",
+        "path": "https://example.com",
+        "icon": "link",
+        "order": 3,
+        "target": "_self",
+        "visible": true,
+        "disabled": false
+    },
+    {
+        "id": "dashboard-ui-link-hidden",
+        "type": "ui-link",
+        "name": "Hidden Link",
+        "ui": "dashboard-ui-base",
+        "path": "https://hidden.example.com",
+        "icon": "link",
+        "order": 4,
+        "target": "_self",
+        "visible": false,
+        "disabled": false
+    },
+    {
+        "id": "dashboard-ui-link-disabled",
+        "type": "ui-link",
+        "name": "Disabled Link",
+        "ui": "dashboard-ui-base",
+        "path": "https://disabled.example.com",
+        "icon": "link",
+        "order": 5,
+        "target": "_self",
+        "visible": true,
+        "disabled": true
+    }
+]

@@ -132,7 +132,7 @@
 
         // Cypress is used for E2E
         {
-            "files": "test/e2e/**",
+            "files": ["cypress/tests/**", "cypress/support/**"],
             "env": {
                 "cypress/globals": true
             },
@@ -140,7 +140,7 @@
             "plugins": ["cypress"],
             "rules": {
                 // plugin:cypress
-                "cypress/require-data-selectors": "warn",
+                "cypress/require-data-selectors": "off",
                 "cypress/assertion-before-screenshot": "error",
                 "cypress/no-force": "warn",
                 "cypress/no-pause": "error",

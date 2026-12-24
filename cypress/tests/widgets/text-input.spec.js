@@ -2,12 +2,14 @@
 describe('Node/-RED Dashboard 2.0 - Text Input Widget', () => {
     beforeEach(() => {
         cy.deployFixture('dashboard-text-input')
+        cy.resetContext()
         cy.visit('/dashboard/page1')
     })
 
     // Test case: Renders the Text Input widget correctly
     it('renders the Text Input widget correctly', () => {
         cy.get('#nrdb-ui-widget-ab3346b81a7cf742 input[type="text"]').should('exist')
+        cy.get('#nrdb-ui-widget-8b7d7031372e4275 input[type="text"]').should('exist')
     })
 
     // Test case: Displays the tooltip correctly
@@ -40,5 +42,29 @@ describe('Node/-RED Dashboard 2.0 - Text Input Widget', () => {
                 .should('have.css', 'padding-top', top)
                 .and('have.css', 'padding-bottom', bottom)
         })
+    })
+
+    it('emits text payload on Enter', () => {
+        cy.get('#nrdb-ui-widget-ab3346b81a7cf742 input[type="text"]').clear()
+        cy.get('#nrdb-ui-widget-ab3346b81a7cf742 input[type="text"]').type('Hello Enter{enter}')
+        cy.checkOutput('msg.payload', 'Hello Enter')
+    })
+
+    it('emits text payload on blur', () => {
+        cy.get('#nrdb-ui-widget-ab3346b81a7cf742 input[type="text"]').clear()
+        cy.get('#nrdb-ui-widget-ab3346b81a7cf742 input[type="text"]').type('Hello Blur')
+        cy.get('#nrdb-ui-widget-ab3346b81a7cf742 input[type="text"]').blur()
+        cy.checkOutput('msg.payload', 'Hello Blur')
+    })
+
+    it('updates label, mode, and icon dynamically via msg.ui_update', () => {
+        cy.get('#nrdb-ui-widget-3c9b2295e60797ef button').click()
+        cy.get('#nrdb-ui-widget-8b7d7031372e4275').should('contain', 'label updated')
+
+        cy.get('#nrdb-ui-widget-1e1a6462ebac70c2 button').click()
+        cy.get('#nrdb-ui-widget-8b7d7031372e4275 textarea').should('exist')
+
+        cy.get('#nrdb-ui-widget-7a1894374e6d30ff button').click()
+        cy.get('#nrdb-ui-widget-8b7d7031372e4275 .mdi-numeric').should('exist')
     })
 })
