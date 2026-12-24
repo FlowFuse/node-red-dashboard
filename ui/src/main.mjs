@@ -120,8 +120,13 @@ function forcePageReload (err) {
 
 // if our socket disconnects, we should inform the user when it reconnects
 
+// This bundle is served from <dashboard root>/assets/, so resolve server endpoints against it rather than
+// the page URL, which can be nested (e.g. /dashboard/network/lan) and changes as the user navigates.
+// It stays relative to the page's origin and path prefix, so httpNodeRoot and proxy prefixes keep working.
+const setupUrl = new URL('../_setup', import.meta.url)
+
 // GET our SocketIO Config from Node-RED & any other bits plugins have added to the _setup endpoint
-fetch('_setup')
+fetch(setupUrl)
     .then(async (response) => {
         switch (true) {
         case !response.ok && response.status === 401:
@@ -246,7 +251,7 @@ fetch('_setup')
                  * fetch '_setup' as that is a short json file
                  * use redirect: 'manual' to stop any redirection to a login page in case it causes a CORS error
                  */
-                fetch('_setup', { redirect: 'manual', cache: 'no-cache' })
+                fetch(setupUrl, { redirect: 'manual', cache: 'no-cache' })
                     .then(async function (res) {
                         const contentType = res.headers?.get('content-type')
                         const isJson = contentType && contentType.includes('application/json')

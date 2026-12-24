@@ -26,7 +26,7 @@
             :rules="inputRules"
             variant="outlined"
             hide-details="auto"
-            @keydown.enter="close('confirm_clicked')"
+            @keydown.enter="onInputEnter"
         />
         <template v-if="allowDismiss || allowConfirm" #actions>
             <v-btn
@@ -218,6 +218,12 @@ export default {
                 // 100 = full bar, 0 = empty bar
                 this.countdown = 100 - (elapsed / parseFloat(this.displayTime)) * 100
             }, 100)
+        },
+        onInputEnter (event) {
+            if (event?.repeat || event?.isComposing || event?.keyCode === 229) {
+                return
+            }
+            this.close('confirm_clicked')
         },
         close (reason) {
             this.show = false

@@ -11,6 +11,8 @@
 import DOMPurify from 'dompurify'
 import { mapState } from 'vuex' // eslint-disable-line import/order
 
+import { toHtmlString } from '../../util/html-string.js'
+
 export default {
     name: 'DBUIText',
     inject: ['$dataTracker'],
@@ -72,11 +74,7 @@ export default {
             this.updateDynamicProperty('color', updates.color)
         },
         purify (payload) {
-            if (typeof payload === 'string') {
-                return DOMPurify.sanitize(payload, { ADD_ATTR: ['target'] })
-            } else {
-                return payload
-            }
+            return DOMPurify.sanitize(toHtmlString(payload), { ADD_ATTR: ['target'] })
         }
     }
 }

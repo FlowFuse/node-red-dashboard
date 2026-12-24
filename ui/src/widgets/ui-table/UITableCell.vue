@@ -4,7 +4,7 @@
     </template>
     <template v-else-if="type === 'html'">
         <!-- eslint-disable-next-line vue/no-v-html -->
-        <pre style="white-space: pre-wrap" v-html="value" />
+        <pre style="white-space: pre-wrap" v-html="htmlValue" />
     </template>
     <template v-else-if="type === 'link'">
         <a :href="value">{{ value }}</a>
@@ -41,6 +41,10 @@
 </template>
 
 <script>
+import DOMPurify from 'dompurify'
+
+import { toHtmlString } from '../../util/html-string.js'
+
 import dateHelper from './helpers/date.helper'
 
 export default {
@@ -85,6 +89,9 @@ export default {
             set (value) {
                 this.$emit('update:modelValue', value)
             }
+        },
+        htmlValue () {
+            return DOMPurify.sanitize(toHtmlString(this.value), { ADD_ATTR: ['target'] })
         },
         formattedDate () {
             return dateHelper.formatCellDate(this.value, { format: this.type })
