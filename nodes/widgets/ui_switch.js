@@ -59,9 +59,10 @@ module.exports = function (RED) {
                 let error = null
 
                 if (msg.payload === undefined) {
-                    // may be setting class dynamically or something else that doesn't require a payload
-                    datastore.save(group.getBase(), node, msg)
+                    // control-only message (e.g. enabled, visible, class, ui_update) is stored in statestore;
+                    // do not overwrite the stored switch state or topic in datastore
                     if (getProperty('passthru')) {
+                        msg = await appendTopic(RED, config, node, msg)
                         send(msg)
                     }
                 } else {
@@ -85,6 +86,7 @@ module.exports = function (RED) {
                         }
                     }
                     if (!error) {
+                        msg = await appendTopic(RED, config, node, msg)
                         // store the latest msg passed to node
                         datastore.save(group.getBase(), node, msg)
 
@@ -145,7 +147,6 @@ module.exports = function (RED) {
                     }
                 }
 
-                msg = await appendTopic(RED, config, node, msg)
                 return msg
             }
         }
