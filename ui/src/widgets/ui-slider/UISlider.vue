@@ -5,7 +5,6 @@
         v-model="sliderValue" :disabled="!state.enabled" hide-details="auto"
         :class="className" :style="`--nrdb-slider-track-color:${colorTrack};--nrdb-slider-tick-scaleY:${tickScaleY};--nrdb-slider-tick-scaleX:${tickScaleX};`"
         :thumb-label="thumbLabel"
-        :append-icon="iconAppend" :prepend-icon="iconPrepend"
         :min="min" :max="max" :step="step || 1"
         :direction="direction" :show-ticks="showTicks"
         :reverse="isReverse"
@@ -15,10 +14,15 @@
     >
         <template #label>
             <!-- eslint-disable-next-line vue/no-v-html -->
-            <span v-html="label" />
+            <span v-if="label" v-html="label" />
         </template>
-        <template v-if="showTextField" #append>
+        <template v-if="iconPrepend" #prepend>
+            <v-icon :icon="iconPrepend" />
+        </template>
+        <template v-if="iconAppend || showTextField" #append>
+            <v-icon v-if="iconAppend" :icon="iconAppend" />
             <v-text-field
+                v-if="showTextField"
                 id="nrdb-ui-widget-dashboard-ui-slider-text-field"
                 v-model.number="textFieldValue"
                 density="compact"
