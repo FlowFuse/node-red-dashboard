@@ -174,7 +174,10 @@ export default {
             const val = Number(this.sliderValue)
             const msg = this.messages[this.id] || {}
             msg.payload = val
-            this.$store.commit('data/bind', msg)
+            this.$store.commit('data/bind', {
+                widgetId: this.id,
+                msg
+            })
             this.$socket.emit('widget-change', this.id, val)
         },
         makeMdiIcon (icon) {
