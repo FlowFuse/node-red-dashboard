@@ -4,7 +4,7 @@ const sinon = require('sinon/lib/sinon.js')
 
 // load test 1 standard test data (base, page, group, theme, button)
 const { testData1 } = require('../fixtures/index.js')
-const { verifyFlowLoaded } = require('../utils.js')
+const { verifyFlowLoaded, stopServer } = require('../utils.js')
 const testFlow1 = testData1.flows
 const nodeImports = testData1.getImports(null, ['ui_button'])
 
@@ -22,9 +22,9 @@ describe('ui-button node', function () {
         helper.startServer(done)
     })
 
-    afterEach(function (done) {
-        helper.unload()
-        helper.stopServer(done)
+    afterEach(async function () {
+        await helper.unload()
+        await stopServer(helper)
     })
 
     const flow = [
@@ -262,7 +262,7 @@ describe('ui-button node', function () {
             for (const [payload, expected] of [['_back', 'back'], ['_prev', 'prev'], ['_next', 'next']]) {
                 const msg = await clickWith('navigate', payload)
                 msg.should.have.property('payload', expected)
-                helper.unload()
+                await helper.unload()
             }
         })
 
@@ -270,7 +270,7 @@ describe('ui-button node', function () {
             for (const type of ['popup', 'modal']) {
                 const msg = await clickWith(type, 'config-ui-dialog-group')
                 msg.should.have.property('payload', 'Settings dialog')
-                helper.unload()
+                await helper.unload()
             }
         })
     })

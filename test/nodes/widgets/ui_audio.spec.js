@@ -7,7 +7,7 @@ const statestore = require('../../../nodes/store/state.js')
 
 // load test 1 standard test data (base, page, group, theme, audio)
 const { testData1 } = require('../fixtures/index.js')
-const { getBaseRegisterCallAndParams, getGroupRegisterCallAndParams, registerHelperSpies, unRegisterHelperSpies } = require('../utils.js')
+const { getBaseRegisterCallAndParams, getGroupRegisterCallAndParams, registerHelperSpies, unRegisterHelperSpies, stopServer } = require('../utils.js')
 const { verifyFlowLoaded } = require('../utils.js')
 const testFlow1 = testData1.flows
 const nodeImports = testData1.getImports(null, ['ui_audio'])
@@ -82,12 +82,12 @@ describe('ui-audio node', function () {
         registerHelperSpies(sinon, helper)
     })
 
-    afterEach(function (done) {
+    afterEach(async function () {
         statestore.reset('node-ui-audio-audio')
         unRegisterHelperSpies(helper)
         sinon.restore()
-        helper.unload()
-        helper.stopServer(done)
+        await helper.unload()
+        await stopServer(helper)
     })
 
     describe('audio player mode', function () {

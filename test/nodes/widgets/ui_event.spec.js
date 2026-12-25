@@ -4,7 +4,7 @@ const helper = require('node-red-node-test-helper')
 const should = require('should') // eslint-disable-line no-unused-vars
 
 const { testData1 } = require('../fixtures/index.js')
-const { verifyFlowLoaded } = require('../utils.js')
+const { verifyFlowLoaded, stopServer } = require('../utils.js')
 const testFlow1 = testData1.flows
 const nodeImports = testData1.getImports(null, ['ui_event'])
 
@@ -37,14 +37,14 @@ describe('ui-event node', function () {
         helper.startServer(done)
     })
 
-    afterEach(function (done) {
+    afterEach(async function () {
         if (base) {
             socketIds.forEach(id => delete base.uiShared.connections[id])
         }
         socketIds.length = 0
         base = null
-        helper.unload()
-        helper.stopServer(done)
+        await helper.unload()
+        await stopServer(helper)
     })
 
     const flow = [

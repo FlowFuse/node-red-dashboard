@@ -113,6 +113,12 @@ function unRegisterHelperSpies (helper) {
     }
 }
 
+function stopServer (helper) {
+    return new Promise((resolve) => {
+        helper.stopServer(resolve)
+    })
+}
+
 module.exports = {
     getLoadedNodes,
     verifyFlowLoaded,
@@ -121,5 +127,6 @@ module.exports = {
     getGroupRegisterCallAndParams,
     getPageRegisterCallAndParams,
     registerHelperSpies,
-    unRegisterHelperSpies
+    unRegisterHelperSpies,
+    stopServer
 }

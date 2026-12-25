@@ -4,7 +4,7 @@ const sinon = require('sinon/lib/sinon.js')
 
 // load test 1 standard test data (base, page, group, theme) plus a button to act as a widget target
 const { testData1 } = require('../fixtures/index.js')
-const { verifyFlowLoaded } = require('../utils.js')
+const { verifyFlowLoaded, stopServer } = require('../utils.js')
 const testFlow1 = testData1.flows
 const nodeImports = testData1.getImports(null, ['ui_control', 'ui_button'])
 
@@ -15,9 +15,9 @@ describe('ui-control node', function () {
         helper.startServer(done)
     })
 
-    afterEach(function (done) {
-        helper.unload()
-        helper.stopServer(done)
+    afterEach(async function () {
+        await helper.unload()
+        await stopServer(helper)
     })
 
     function control (id, props) {
@@ -208,7 +208,7 @@ describe('ui-control node', function () {
                 const node = control('ctl', { inputMode: 'actions', actions: [{ action: 'navigate', targetType }] })
                 const payloads = await sendToControl(node, {})
                 payloads[0].should.have.property('page', page)
-                helper.unload()
+                await helper.unload()
             }
         })
 
@@ -273,7 +273,7 @@ describe('ui-control node', function () {
             for (const payload of [0, { page: 0 }]) {
                 const payloads = await sendToControl(control('ctl'), { payload })
                 payloads[0].should.have.property('page', 0)
-                helper.unload()
+                await helper.unload()
             }
         })
 
@@ -335,7 +335,7 @@ describe('ui-control node', function () {
             await sendToControl(control('ctl'), { payload: { pageTabs: { hide: ['Mail:Inbox', 'Mail:Settings', 'Mail:Inbox'] } } }, pages)
             statestore.getProperty('page-mail', 'hiddenTabs').should.eql(['tab-mail-settings', 'tab-inbox'])
             should(statestore.getProperty('page-admin', 'hiddenTabs')).be.undefined()
-            helper.unload()
+            await helper.unload()
 
             await sendToControl(control('ctl'), { payload: { pageTabs: { show: ['Mail:Inbox'] } } }, pages)
             statestore.getProperty('page-mail', 'hiddenTabs').should.eql(['tab-mail-settings'])

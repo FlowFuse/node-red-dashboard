@@ -5,6 +5,7 @@ const should = require('should') // eslint-disable-line no-unused-vars
 
 const datastore = require('../../../nodes/store/data.js')
 const { testData1 } = require('../fixtures/index.js')
+const { stopServer } = require('../utils.js')
 const testFlow1 = testData1.flows
 const nodeImports = testData1.getImports(null, ['ui_chart'])
 
@@ -15,9 +16,9 @@ describe('ui-chart node', function () {
         helper.startServer(done)
     })
 
-    afterEach(function (done) {
-        helper.unload()
-        helper.stopServer(done)
+    afterEach(async function () {
+        await helper.unload()
+        await stopServer(helper)
     })
 
     function chartFlow (overrides) {
