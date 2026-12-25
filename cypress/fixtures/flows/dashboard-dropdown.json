@@ -1,0 +1,316 @@
+[
+    {
+        "id": "node-red-tab-dropdown",
+        "type": "tab",
+        "label": "UI Dropdown",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "dashboard-ui-base",
+        "type": "ui-base",
+        "name": "UI Name",
+        "path": "/dashboard",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ]
+    },
+    {
+        "id": "dashboard-ui-theme",
+        "type": "ui-theme",
+        "name": "Theme Name",
+        "colors": {
+            "surface": "#ffffff",
+            "primary": "#0094ce",
+            "bgPage": "#eeeeee",
+            "groupBg": "#ffffff",
+            "groupOutline": "#cccccc"
+        }
+    },
+    {
+        "id": "dashboard-ui-page-1",
+        "type": "ui-page",
+        "name": "Page 1",
+        "ui": "dashboard-ui-base",
+        "path": "/page1",
+        "icon": "",
+        "layout": "grid",
+        "theme": "dashboard-ui-theme",
+        "order": 1,
+        "className": "",
+        "visible": true,
+        "disabled": false
+    },
+    {
+        "id": "dashboard-ui-group",
+        "type": "ui-group",
+        "name": "Dropdowns",
+        "page": "dashboard-ui-page-1",
+        "width": "6",
+        "height": "1",
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false
+    },
+    {
+        "id": "dashboard-ui-dropdown-single",
+        "type": "ui-dropdown",
+        "z": "node-red-tab-dropdown",
+        "group": "dashboard-ui-group",
+        "name": "Single Dropdown",
+        "label": "Single Select",
+        "tooltip": "",
+        "order": 1,
+        "width": 6,
+        "height": 1,
+        "passthru": true,
+        "multiple": false,
+        "chips": false,
+        "clearable": true,
+        "typeIsComboBox": true,
+        "msgTrigger": "onChange",
+        "options": [
+            {
+                "label": "Alpha",
+                "value": "a",
+                "type": "str"
+            },
+            {
+                "label": "Beta",
+                "value": "b",
+                "type": "str"
+            },
+            {
+                "label": "Gamma",
+                "value": "c",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "dd/single",
+        "topicType": "str",
+        "className": "",
+        "x": 460,
+        "y": 100,
+        "wires": [
+            [
+                "fn-store-msg"
+            ]
+        ]
+    },
+    {
+        "id": "dashboard-ui-dropdown-multi",
+        "type": "ui-dropdown",
+        "z": "node-red-tab-dropdown",
+        "group": "dashboard-ui-group",
+        "name": "Multi Dropdown",
+        "label": "Multi Select",
+        "tooltip": "",
+        "order": 2,
+        "width": 6,
+        "height": 1,
+        "passthru": true,
+        "multiple": true,
+        "chips": true,
+        "clearable": false,
+        "typeIsComboBox": false,
+        "msgTrigger": "onChange",
+        "options": [
+            {
+                "label": "Alpha",
+                "value": "a",
+                "type": "str"
+            },
+            {
+                "label": "Beta",
+                "value": "b",
+                "type": "str"
+            },
+            {
+                "label": "Gamma",
+                "value": "c",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "dd/multi",
+        "topicType": "str",
+        "className": "",
+        "x": 460,
+        "y": 180,
+        "wires": [
+            [
+                "fn-store-multi"
+            ]
+        ]
+    },
+    {
+        "id": "dashboard-ui-dropdown-dynamic",
+        "type": "ui-dropdown",
+        "z": "node-red-tab-dropdown",
+        "group": "dashboard-ui-group",
+        "name": "Dynamic Dropdown",
+        "label": "Dynamic Dropdown",
+        "tooltip": "",
+        "order": 3,
+        "width": 6,
+        "height": 1,
+        "passthru": true,
+        "multiple": false,
+        "chips": false,
+        "clearable": false,
+        "typeIsComboBox": true,
+        "msgTrigger": "onChange",
+        "options": [],
+        "payload": "",
+        "topic": "dd/dynamic",
+        "topicType": "str",
+        "className": "",
+        "x": 460,
+        "y": 260,
+        "wires": [
+            [
+                "fn-store-msg"
+            ]
+        ]
+    },
+    {
+        "id": "btn-set-beta",
+        "type": "ui-button",
+        "z": "node-red-tab-dropdown",
+        "group": "dashboard-ui-group",
+        "name": "Set Beta",
+        "label": "Set Beta",
+        "order": 4,
+        "width": 3,
+        "height": 1,
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "payload": "b",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 200,
+        "y": 100,
+        "wires": [
+            [
+                "dashboard-ui-dropdown-single"
+            ]
+        ]
+    },
+    {
+        "id": "btn-update-dynamic",
+        "type": "ui-button",
+        "z": "node-red-tab-dropdown",
+        "group": "dashboard-ui-group",
+        "name": "Update Dynamic",
+        "label": "Update Dynamic",
+        "order": 5,
+        "width": 3,
+        "height": 1,
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 160,
+        "y": 260,
+        "wires": [
+            [
+                "change-update-dynamic"
+            ]
+        ]
+    },
+    {
+        "id": "change-update-dynamic",
+        "type": "change",
+        "z": "node-red-tab-dropdown",
+        "name": "Set Dynamic Options",
+        "rules": [
+            {
+                "t": "set",
+                "p": "ui_update.label",
+                "pt": "msg",
+                "to": "Updated Dropdown",
+                "tot": "str"
+            },
+            {
+                "t": "set",
+                "p": "ui_update.options",
+                "pt": "msg",
+                "to": "[{\"label\":\"Dyn 1\",\"value\":\"d1\"},{\"label\":\"Dyn 2\",\"value\":\"d2\"}]",
+                "tot": "json"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 290,
+        "y": 320,
+        "wires": [
+            [
+                "dashboard-ui-dropdown-dynamic"
+            ]
+        ]
+    },
+    {
+        "id": "fn-store-msg",
+        "type": "function",
+        "z": "node-red-tab-dropdown",
+        "name": "Store Latest Msg",
+        "func": "global.set('msg', msg);\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 720,
+        "y": 140,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "fn-store-multi",
+        "type": "function",
+        "z": "node-red-tab-dropdown",
+        "name": "Store Multi Payload",
+        "func": "global.set('multi', msg.payload);\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 720,
+        "y": 200,
+        "wires": [
+            []
+        ]
+    }
+]

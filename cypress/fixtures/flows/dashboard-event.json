@@ -1,0 +1,151 @@
+[
+    {
+        "id": "node-red-tab-event",
+        "type": "tab",
+        "label": "UI Event",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "dashboard-ui-base",
+        "type": "ui-base",
+        "name": "UI Name",
+        "path": "/dashboard",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ]
+    },
+    {
+        "id": "dashboard-ui-theme",
+        "type": "ui-theme",
+        "name": "Theme Name",
+        "colors": {
+            "surface": "#ffffff",
+            "primary": "#0094ce",
+            "bgPage": "#eeeeee",
+            "groupBg": "#ffffff",
+            "groupOutline": "#cccccc"
+        }
+    },
+    {
+        "id": "dashboard-ui-page-1",
+        "type": "ui-page",
+        "name": "Page 1",
+        "ui": "dashboard-ui-base",
+        "path": "/page1",
+        "icon": "",
+        "layout": "grid",
+        "theme": "dashboard-ui-theme",
+        "order": 1,
+        "className": "",
+        "visible": true,
+        "disabled": false
+    },
+    {
+        "id": "dashboard-ui-page-2",
+        "type": "ui-page",
+        "name": "Page 2",
+        "ui": "dashboard-ui-base",
+        "path": "/page2",
+        "icon": "",
+        "layout": "grid",
+        "theme": "dashboard-ui-theme",
+        "order": 2,
+        "className": "",
+        "visible": true,
+        "disabled": false
+    },
+    {
+        "id": "dashboard-ui-group-1",
+        "type": "ui-group",
+        "name": "Page 1 Group",
+        "page": "dashboard-ui-page-1",
+        "width": "6",
+        "height": "1",
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false
+    },
+    {
+        "id": "dashboard-ui-event",
+        "type": "ui-event",
+        "z": "node-red-tab-event",
+        "ui": "dashboard-ui-base",
+        "name": "Events",
+        "x": 180,
+        "y": 100,
+        "wires": [
+            [
+                "fn-store-event"
+            ]
+        ]
+    },
+    {
+        "id": "fn-store-event",
+        "type": "function",
+        "z": "node-red-tab-event",
+        "name": "Store Event",
+        "func": "const events = global.get('events') || [];\nevents.push({ topic: msg.topic, pageName: msg.payload?.page?.name, query: msg.payload?.query });\nglobal.set('events', events);\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 100,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "btn-go-page2",
+        "type": "ui-button",
+        "z": "node-red-tab-event",
+        "group": "dashboard-ui-group-1",
+        "name": "Go Page 2",
+        "label": "Go Page 2",
+        "order": 1,
+        "width": 3,
+        "height": 1,
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "payload": "{\"page\":\"Page 2\",\"query\":{\"foo\":\"bar\"}}",
+        "payloadType": "json",
+        "topic": "",
+        "topicType": "str",
+        "x": 180,
+        "y": 180,
+        "wires": [
+            [
+                "dashboard-ui-control"
+            ]
+        ]
+    },
+    {
+        "id": "dashboard-ui-control",
+        "type": "ui-control",
+        "z": "node-red-tab-event",
+        "name": "Control",
+        "ui": "dashboard-ui-base",
+        "events": "all",
+        "x": 380,
+        "y": 180,
+        "wires": [
+            []
+        ]
+    }
+]

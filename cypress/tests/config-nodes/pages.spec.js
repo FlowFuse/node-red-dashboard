@@ -23,10 +23,11 @@ describe('Node-RED Dashboard 2.0', () => {
         cy.get('[data-nav="dashboard-ui-page-2"]').should('be.visible')
         cy.get('[data-nav="dashboard-ui-page-2"]').should('have.text', 'Page 2')
 
-        // Click page 2
-        cy.get('[data-nav="dashboard-ui-page-2"]').click({ force: true }) // for some reason Cypress thinks this element is off the screen - it isn't
+        // Click page 1 (default redirect lands on page 2)
+        cy.get('[data-nav="dashboard-ui-page-1"]').click({ force: true }) // for some reason Cypress thinks this element is off the screen - it isn't
 
-        // Check we've changed to Page 2
-        cy.url().should('include', '/dashboard/page2')
+        // Check we've changed to Page 1
+        cy.url().should('include', '/dashboard/page1')
+        cy.get('.v-toolbar-title.v-app-bar-title').should('have.text', 'Page 1')
     })
 })
