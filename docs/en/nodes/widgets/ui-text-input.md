@@ -2,7 +2,7 @@
 description: Incorporate ui-text-input in FlowFuse Dashboard for customizable, user-driven data entry and feedback.
 props:
     Group: Defines which group of the UI Dashboard this widget will render in.
-    Size: Controls the width of the text input field with respect to the parent group. Maximum value is the width of the group.
+    Size: Controls the width and height of the text input field. The maximum width is the width of the containing group.
     Icon:
         description: Renders a Material Design icon within the Text Input. There is no need to include the "mdi-" prefix.
         dynamic: true

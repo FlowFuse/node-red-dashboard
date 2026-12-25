@@ -2,7 +2,7 @@
 description: Employ the ui-text widget in FlowFuse Dashboard to display static or dynamic text content elegantly on your dashboard.
 props:
     Group: Defines which group of the UI Dashboard this widget will render in.
-    Size: Controls the width of the text widget with respect to the parent group. Maximum value is the width of the group.
+    Size: Controls the width and height of the text widget. The maximum width is the width of the containing group.
     Label: The text shown within the widget label.  Html content is allowed.
     Layout: Choose how to layout your label (if defined) & value.
     Style: Checkbox to define whether or not to include custom styling for the text. Enabling this will then show the below options.

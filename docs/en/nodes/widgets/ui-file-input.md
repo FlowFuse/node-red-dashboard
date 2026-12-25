@@ -2,7 +2,7 @@
 description: The File Upload widget allows users to upload files to Node-RED.
 props:
     Group: Defines which group of the UI Dashboard this widget will render in.
-    Size: Controls the width of the dropdown with respect to the parent group. Maximum value is the width of the group.
+    Size: Controls the width and height of the file input. The maximum width is the width of the containing group.
     Label:
         description: The text shown to the user, explaining what the user should upload.
     Icon:

@@ -2,7 +2,7 @@
 description: Display and manage complex datasets with ease using the ui-table widget in FlowFuse Dashboard.
 props:
     Group: Defines which group of the UI Dashboard this widget will render in.
-    Size: Controls the width of the button with respect to the parent group. Maximum value is the width of the group.
+    Size: Controls the width and height of the table. The maximum width is the width of the containing group.
     Label: The text shown above the table, labelling what the table is showing.
     Max Rows: Defines the maximum number of data-rows to render in the table. Excess rows will be available through pagination control. Set to "0" for no pagination.
     Action: Determines what happens when new data arrives. "Append" adds the new rows to the existing rows, "Replace" replaces all existing rows with the new rows.

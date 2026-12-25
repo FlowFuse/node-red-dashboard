@@ -2,7 +2,7 @@
 description: Incorporate ui-dropdown in FlowFuse Dashboard for user selections and dynamic content filtering.
 props:
     Group: Defines which group of the UI Dashboard this widget will render in.
-    Size: Controls the width of the dropdown with respect to the parent group. Maximum value is the width of the group.
+    Size: Controls the width and height of the dropdown. The maximum width is the width of the containing group.
     Label:
         description: The text shown to the left of the dropdown.  Html content is allowed.
         dynamic: true

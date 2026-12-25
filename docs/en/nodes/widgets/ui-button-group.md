@@ -2,7 +2,7 @@
 description: Create grouped button interfaces in FlowFuse Dashboard for efficient action management.
 props:
     Group: Defines which group of the UI Dashboard this widget will render in.
-    Size: Controls the width of the button with respect to the parent group. Maximum value is the width of the group.
+    Size: Controls the width and height of the button group. The maximum width is the width of the containing group.
     Label:  
         description: The text shown within the button.  Html content is allowed.
         dynamic: true

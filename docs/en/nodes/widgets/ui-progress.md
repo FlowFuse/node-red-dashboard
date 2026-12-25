@@ -2,7 +2,7 @@
 description: "Display progress and completion status with a visual progress bar"
 props:
     Group: Defines which group of the UI Dashboard this widget will render in.
-    Size: Controls the width of the progress bar with respect to the parent group. Maximum value is the width of the group.
+    Size: Controls the width and height of the progress bar. The maximum width is the width of the containing group.
     Label:
         description: "The text shown alongside the progress percentage. If provided, displays as \"Label: XX%\" within the progress bar."
         dynamic: true
