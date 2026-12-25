@@ -10,7 +10,6 @@ module.exports = function (RED) {
         const node = this
 
         const group = RED.nodes.getNode(config.group)
-        if (!group) { return }
 
         const evts = {
             onAction: true,

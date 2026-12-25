@@ -47,7 +47,10 @@ module.exports = function (RED) {
                     if (typeof update.format !== 'undefined') {
                         // dynamically set "format" property
                         const parent = group || page || ui
-                        statestore.set(parent.getBase(), node, msg, 'format', update.format)
+                        const base = ui || parent?.getBase()
+                        if (base) {
+                            statestore.set(base, node, msg, 'format', update.format)
+                        }
                     }
                 }
                 return msg

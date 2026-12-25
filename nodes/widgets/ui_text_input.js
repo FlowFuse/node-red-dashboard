@@ -1,5 +1,6 @@
 const datastore = require('../store/data.js')
 const statestore = require('../store/state.js')
+const { appendTopic } = require('../utils/index.js')
 
 module.exports = function (RED) {
     function TextInputNode (config) {
@@ -39,6 +40,7 @@ module.exports = function (RED) {
                         statestore.set(group.getBase(), node, msg, 'iconInnerPosition', updates.iconInnerPosition)
                     }
                 }
+                msg = await appendTopic(RED, config, node, msg)
                 return msg
             },
             onInput: function (msg, send) {
