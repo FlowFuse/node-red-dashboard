@@ -160,7 +160,7 @@ export default {
                     }
                     return option.value
                 })
-            } else if (typeof this.value !== 'undefined') {
+            } else if (this.value !== null && typeof this.value !== 'undefined') {
                 // return a single value
                 if (this.props.typeIsComboBox === false) {
                     msg.payload = this.value
