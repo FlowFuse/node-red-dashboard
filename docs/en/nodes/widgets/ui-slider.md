@@ -2,7 +2,7 @@
 description: Integrate ui-slider in FlowFuse Dashboard for dynamic value input through a simple sliding mechanism.
 props:
     Group: Defines which group of the UI Dashboard this widget will render in.
-    Size: Controls the width of the slider with respect to the parent group. Maximum value is the width of the group.
+    Size: Controls the width and height of the slider. The maximum width is the width of the containing group.
     Label:
         description: The text shown to the left of the slider.  Html content is allowed.
         dynamic: true

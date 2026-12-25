@@ -2,7 +2,7 @@
 description: Display real-time metrics with ui-gauge in FlowFuse Dashboard for immediate data visualization.
 props:
     Group: Defines which group of the UI Dashboard this widget will render in.
-    Size: Controls the width of the dropdown with respect to the parent group. Maximum value is the width of the group.
+    Size: Controls the width and height of the gauge. The maximum width is the width of the containing group.
     Type:
         description: Defines the shape of the gauge, "Tile", "Battery", "Water Tank", "Half Gauge" or "3/4 Gauge"
         dynamic: true

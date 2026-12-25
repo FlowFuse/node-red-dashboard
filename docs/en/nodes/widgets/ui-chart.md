@@ -2,7 +2,7 @@
 description: Visualize your data beautifully with ui-chart in FlowFuse Dashboard for insightful analytics.
 props:
     Group: Defines which group of the UI Dashboard this widget will render in.
-    Size: Controls the width of the chart with respect to the parent group. Maximum value is the width of the group.
+    Size: Controls the width and height of the chart. The maximum width is the width of the containing group.
     Label: The text shown within the button.
     Class: The text shown within the button.
     Chart Type: <code>Line</code> | <code>Bar</code> | <code>Scatter</code>

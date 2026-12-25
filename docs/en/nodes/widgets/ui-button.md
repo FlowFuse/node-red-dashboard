@@ -2,7 +2,7 @@
 description: "Buttons create interactive UI's and can trigger flows in Node-RED"
 props:
     Group: Defines which group of the UI Dashboard this widget will render in.
-    Size: Controls the width of the button with respect to the parent group. Maximum value is the width of the group.
+    Size: Controls the width and height of the button. The maximum width is the width of the containing group.
     Icon:
         description: Renders a Material Design icon within the button. There is no need to include the "mdi-" prefix.
         dynamic: true 

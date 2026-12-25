@@ -2,7 +2,7 @@
 description: The Spacer widget is a simple spacer to aid with element layout.
 props:
     Group: Defines which group of the UI Dashboard this widget will render in.
-    Size: Controls the width and height of the spacer with respect to the parent group. Maximum value is the width of the group.
+    Size: Controls the width and height of the spacer. The maximum width is the width of the containing group.
 ---
 
 <script setup>
