@@ -88,8 +88,11 @@ module.exports = function (RED) {
                         return value
                     }
                     let payload = formatPayload(msg?.payload)
-                    // check if the action is to append records
-                    if (config.action === 'append') {
+                    if (typeof payload === 'undefined') {
+                        // no rows in this message (e.g. it only sets msg.class or msg.enabled), so keep the stored ones
+                        payload = existingData.payload
+                    } else if (config.action === 'append') {
+                        // check if the action is to append records
                         payload = payload && payload.length > 0 ? mergeRows(existingData.payload, payload, config.uniqueKey) : payload
                     }
 

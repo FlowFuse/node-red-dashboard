@@ -112,6 +112,8 @@ You can send an empty array to clear the table.
 []
 ```
 
+Messages without a `msg.payload`, e.g. those that only set `msg.class` or `msg.enabled`, leave the rows in the table as they are.
+
 ## Properties
 
 <PropsTable/>

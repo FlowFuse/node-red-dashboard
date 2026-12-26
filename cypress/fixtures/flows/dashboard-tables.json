@@ -397,5 +397,30 @@
         "wires": [
             []
         ]
+    },
+    {
+        "id": "dashboard-ui-table-set-class",
+        "type": "inject",
+        "z": "node-red-tab-tables",
+        "name": "Set class",
+        "props": [
+            {
+                "p": "class",
+                "v": "my-dynamic-class",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "x": 120,
+        "y": 80,
+        "wires": [
+            [
+                "dashboard-ui-table-default"
+            ]
+        ]
     }
 ]

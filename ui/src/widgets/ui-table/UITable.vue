@@ -173,6 +173,10 @@ export default {
         },
         onMsgInput (msg) {
             const value = this.formatPayload(msg?.payload)
+            if (typeof value === 'undefined') {
+                // no rows in this message (e.g. it only sets msg.class or msg.enabled), so keep the current ones
+                return
+            }
             if (this.props.action === 'append') {
                 if (value && value?.length > 0) {
                     this.localData = mergeRows(this.localData, value, this.props.uniqueKey)
@@ -202,7 +206,8 @@ export default {
         },
         onLoad (history) {
             this.localData = []
-            this.onMsgInput(history)
+            // when there is nothing stored, clear any rows left over from a previous connection
+            this.onMsgInput({ payload: history?.payload || [] })
         },
         calculatePaginatedRows () {
             if (this.itemsPerPage > 0) {
