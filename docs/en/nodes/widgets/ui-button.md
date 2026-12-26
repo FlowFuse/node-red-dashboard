@@ -111,7 +111,7 @@ If the page or dialog group a button points at is deleted, the node is marked as
 
 The button still sends its message, so a flow can react to the click. `msg.payload` is set to the page or group name, or to `back`, `prev` or `next`.
 
-"Emulate Button Click" sends the message for a received `msg`, but doesn't navigate or open the dialog, because the click happens in the browser. A message that only sets `enabled`, `visible`, `class` or `ui_update` updates the button and is not a click. Use a [`ui-control`](./ui-control.md) node to navigate or open a dialog from a flow.
+"Emulate Button Click" sends the message for a received `msg`, but doesn't navigate or open the dialog, because the click happens in the browser. A message that only sets `enabled`, `visible`, `class` or `ui_update` updates the button and is not a click, even if it carries `_client` data. Use a [`ui-control`](./ui-control.md) node to navigate or open a dialog from a flow.
 
 ## Example
 

@@ -302,9 +302,9 @@ describe('ui-button node', function () {
             ]
         }
 
-        async function receive (msg) {
-            await helper.load(nodeImports, flowWithComplete())
-            verifyFlowLoaded(helper, flowWithComplete())
+        async function receive (msg, testFlow = flowWithComplete()) {
+            await helper.load(nodeImports, testFlow)
+            verifyFlowLoaded(helper, testFlow)
             const sent = []
             helper.getNode('helper-node').on('input', (forwarded) => sent.push(forwarded))
             const finished = on(helper.getNode('helper-node-complete'), 'input')
@@ -342,6 +342,27 @@ describe('ui-button node', function () {
             const sent = await receive({ ui_update: { label: 'Go' } })
             sent.should.have.length(0)
             statestore.getProperty('node-ui-button', 'label').should.equal('Go')
+        })
+
+        it('does not send when the message only sets enabled for a single client', async function () {
+            const perClientFlow = flowWithComplete().map(node => node.type === 'ui-base'
+                ? { ...node, acceptsClientConfig: ['ui-button'] }
+                : node)
+            const sent = await receive({ enabled: false, _client: { socketId: 'abc' } }, perClientFlow)
+            sent.should.have.length(0)
+            statestore.getProperty('node-ui-button', 'enabled').should.equal(true) // other clients keep the button
+        })
+
+        it('does not send when enabled arrives with client data the button does not accept', async function () {
+            const sent = await receive({ enabled: false, _client: { socketId: 'abc' } })
+            sent.should.have.length(0)
+            statestore.getProperty('node-ui-button', 'enabled').should.equal(false)
+        })
+
+        it('still sends when the message only carries client data', async function () {
+            const sent = await receive({ _client: { socketId: 'abc' } })
+            sent.should.have.length(1)
+            sent[0].should.have.property('payload', 'I was clicked')
         })
 
         it('still sends the configured payload when enabled arrives with a payload', async function () {

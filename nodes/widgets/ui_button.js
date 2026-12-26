@@ -4,8 +4,11 @@ const { appendTopic } = require('../utils/index.js')
 // same set as hasExtraProps in ui_base
 const CONTROL_PROPS = ['ui_update', 'class', 'visible', 'enabled']
 
+// say which message or client this is, not what the button should do
+const IGNORED_PROPS = ['_msgid', '_client']
+
 function isControlOnly (msg) {
-    const keys = Object.keys(msg).filter(key => msg[key] !== undefined && key !== '_msgid')
+    const keys = Object.keys(msg).filter(key => msg[key] !== undefined && !IGNORED_PROPS.includes(key))
     return keys.length > 0 && keys.every(key => CONTROL_PROPS.includes(key))
 }
 
