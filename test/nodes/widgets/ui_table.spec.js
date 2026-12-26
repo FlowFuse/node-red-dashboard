@@ -1,5 +1,5 @@
 const helper = require('node-red-node-test-helper')
-const should = require('should') // eslint-disable-line no-unused-vars
+const should = require('should')
 const sinon = require('sinon')
 
 const datastore = require('../../../nodes/store/data.js')
@@ -412,6 +412,25 @@ describe('ui-table node', function () {
             const existingData = datastore.get('node-ui-table')
             existingData.payload.should.deepEqual([])
         })
+        for (const action of ['append', 'replace']) {
+            it(`should keep the rows when a message has no payload and action is ${action}`, async function () {
+                const updatedFlow = JSON.parse(JSON.stringify(flow))
+                updatedFlow[0].action = action
+                await helper.load(nodeImports, updatedFlow)
+                verifyFlowLoaded(helper, updatedFlow)
+                const node = helper.getNode('node-ui-table')
+                const rows = [{ id: 1, col1: 'r1c1' }, { id: 2, col1: 'r2c1' }]
+                node.receive({ payload: rows })
+                node.receive({ class: 'my-class' })
+                node.receive({ enabled: false })
+                node.receive({ visible: false })
+                node.receive({ ui_update: { class: 'my-other-class' } })
+                should(datastore.get('node-ui-table').payload).deepEqual(rows)
+                // an empty array still clears the table
+                node.receive({ payload: [] })
+                should(datastore.get('node-ui-table').payload).deepEqual([])
+            })
+        }
         it('should format non-array object payload into array containing object', async function () {
             const updatedFlow = JSON.parse(JSON.stringify(flow))
             updatedFlow[0].action = 'replace'

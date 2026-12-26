@@ -26,6 +26,18 @@ describe('Node-RED Dashboard 2.0 - Tables', () => {
         cy.get('#nrdb-ui-widget-dashboard-ui-table-max-rows').get('.v-data-table-footer').should('exist')
     })
 
+    it('keeps its rows when a message only sets msg.class', () => {
+        const widget = '#nrdb-ui-widget-dashboard-ui-table-default'
+        cy.get(widget).find('tbody tr').should('have.length', 5)
+        cy.request('POST', '/inject/dashboard-ui-table-set-class')
+        cy.get(widget).should('have.class', 'my-dynamic-class')
+        cy.get(widget).find('tbody tr').should('have.length', 5)
+        // the rows stored in Node-RED should not have been lost either
+        cy.reloadDashboard()
+        cy.get(widget).should('have.class', 'my-dynamic-class')
+        cy.get(widget).find('tbody tr').should('have.length', 5)
+    })
+
     it('emits a row\'s data when clicked, if "selectionType" is "click"', () => {
         cy.get('#nrdb-ui-widget-dashboard-ui-table-single-row-click').find('tbody tr').should('have.length', 5)
         cy.get('#nrdb-ui-widget-dashboard-ui-table-single-row-click').find('tbody .v-selection-control').should('have.length', 0)
