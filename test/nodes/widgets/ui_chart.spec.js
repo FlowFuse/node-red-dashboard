@@ -323,4 +323,34 @@ describe('ui-chart node', function () {
             { category: ['Q1', 'Q2'], x: 2021, y: [115, 207] }
         ])
     })
+
+    it('applies removeOlderPoints per series when series comes from a payload property', async function () {
+        const flow = chartFlow({
+            category: 'series',
+            categoryType: 'property',
+            yAxisProperty: 'value',
+            yAxisPropertyType: 'property',
+            removeOlderPoints: '2'
+        })
+        await helper.load(nodeImports, flow)
+        const base = helper.getNode('config-ui-base')
+        const widget = base.ui.widgets.get('node-ui-chart')
+        datastore.save(base, helper.getNode('node-ui-chart'), [])
+
+        const inputs = [
+            { payload: { series: 'a', value: 1 } },
+            { payload: { series: 'b', value: 1 } },
+            { payload: { series: 'c', value: 1 } },
+            { payload: { series: 'a', value: 2 } },
+            { payload: { series: 'b', value: 2 } },
+            { payload: { series: 'a', value: 3 } }
+        ]
+        for (const input of inputs) {
+            const msg = widget.hooks.beforeSend(input)
+            await new Promise((resolve) => widget.hooks.onInput(msg, resolve, () => {}))
+        }
+
+        const stored = datastore.get('node-ui-chart').map((m) => `${m._datapoint.category}:${m._datapoint.y}`)
+        stored.should.eql(['b:1', 'c:1', 'a:2', 'b:2', 'a:3'])
+    })
 })
