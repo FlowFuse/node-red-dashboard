@@ -33,7 +33,7 @@ props:
     Payload:
         description: The <code>msg.payload</code> sent on click. As well as the usual value types, <i>navigate</i>, <i>popup</i> and <i>modal</i> make the button go to a page or open a dialog group. See <a href="#navigation-and-dialogs">Navigation and dialogs</a>.
         dynamic: false
-    Emulate Button Click: If enabled, any received message will trigger a button click, emitting the relevant payload and topic.
+    Emulate Button Click: If enabled, a received message triggers a button click and emits the configured payload and topic. A message that only sets <code>enabled</code>, <code>visible</code>, <code>class</code> or <code>ui_update</code> updates the button and does not emit a click.
 controls:
     enabled:
         example: true | false
@@ -111,7 +111,7 @@ If the page or dialog group a button points at is deleted, the node is marked as
 
 The button still sends its message, so a flow can react to the click. `msg.payload` is set to the page or group name, or to `back`, `prev` or `next`.
 
-"Emulate Button Click" sends the message for a received `msg`, but doesn't navigate or open the dialog, because the click happens in the browser. Use a [`ui-control`](./ui-control.md) node to navigate or open a dialog from a flow.
+"Emulate Button Click" sends the message for a received `msg`, but doesn't navigate or open the dialog, because the click happens in the browser. A message that only sets `enabled`, `visible`, `class` or `ui_update` updates the button and is not a click, even if it carries `_client` data. Use a [`ui-control`](./ui-control.md) node to navigate or open a dialog from a flow.
 
 ## Example
 

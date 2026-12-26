@@ -2,6 +2,8 @@ const helper = require('node-red-node-test-helper')
 const should = require('should') // eslint-disable-line no-unused-vars
 const sinon = require('sinon/lib/sinon.js')
 
+const statestore = require('../../../nodes/store/state.js')
+
 // load test 1 standard test data (base, page, group, theme, button)
 const { testData1 } = require('../fixtures/index.js')
 const { verifyFlowLoaded } = require('../utils.js')
@@ -24,6 +26,7 @@ describe('ui-button node', function () {
 
     afterEach(function (done) {
         helper.unload()
+        statestore.reset('node-ui-button')
         helper.stopServer(done)
     })
 
@@ -272,6 +275,116 @@ describe('ui-button node', function () {
                 msg.should.have.property('payload', 'Settings dialog')
                 helper.unload()
             }
+        })
+    })
+
+    // A message that only enables, hides or restyles the button is not a click.
+    // An empty message, and a control message that also carries a payload, still are.
+    describe('control messages do not emulate a click', function () {
+        function flowWithComplete () {
+            return [
+                ...flow,
+                {
+                    id: 'helper-node-complete',
+                    type: 'helper'
+                },
+                {
+                    id: 'node-on-complete',
+                    type: 'complete',
+                    z: 'tab-id',
+                    name: '',
+                    scope: ['node-ui-button'],
+                    uncaught: false,
+                    x: 640,
+                    y: 180,
+                    wires: [['helper-node-complete']]
+                }
+            ]
+        }
+
+        async function receive (msg, testFlow = flowWithComplete()) {
+            await helper.load(nodeImports, testFlow)
+            verifyFlowLoaded(helper, testFlow)
+            const sent = []
+            helper.getNode('helper-node').on('input', (forwarded) => sent.push(forwarded))
+            const finished = on(helper.getNode('helper-node-complete'), 'input')
+            helper.getNode('node-ui-button').receive(msg)
+            await finished
+            return sent
+        }
+
+        it('does not send when the message only sets enabled', async function () {
+            const sent = await receive({ enabled: false })
+            sent.should.have.length(0)
+            statestore.getProperty('node-ui-button', 'enabled').should.equal(false)
+        })
+
+        it('still sends when enabled is paired with a null payload', async function () {
+            const sent = await receive({ enabled: true, payload: null })
+            sent.should.have.length(1)
+            sent[0].should.have.property('payload', 'I was clicked')
+            statestore.getProperty('node-ui-button', 'enabled').should.equal(true)
+        })
+
+        it('does not send when the message only sets visible', async function () {
+            const sent = await receive({ visible: false })
+            sent.should.have.length(0)
+            statestore.getProperty('node-ui-button', 'visible').should.equal(false)
+        })
+
+        it('does not send when the message only sets class', async function () {
+            const sent = await receive({ class: 'warn' })
+            sent.should.have.length(0)
+            statestore.getProperty('node-ui-button', 'class').should.equal('warn')
+        })
+
+        it('does not send when the message only updates the label', async function () {
+            const sent = await receive({ ui_update: { label: 'Go' } })
+            sent.should.have.length(0)
+            statestore.getProperty('node-ui-button', 'label').should.equal('Go')
+        })
+
+        it('does not send when the message only sets enabled for a single client', async function () {
+            const perClientFlow = flowWithComplete().map(node => node.type === 'ui-base'
+                ? { ...node, acceptsClientConfig: ['ui-button'] }
+                : node)
+            const sent = await receive({ enabled: false, _client: { socketId: 'abc' } }, perClientFlow)
+            sent.should.have.length(0)
+            statestore.getProperty('node-ui-button', 'enabled').should.equal(true) // other clients keep the button
+        })
+
+        it('does not send when enabled arrives with client data the button does not accept', async function () {
+            const sent = await receive({ enabled: false, _client: { socketId: 'abc' } })
+            sent.should.have.length(0)
+            statestore.getProperty('node-ui-button', 'enabled').should.equal(false)
+        })
+
+        it('still sends when the message only carries client data', async function () {
+            const sent = await receive({ _client: { socketId: 'abc' } })
+            sent.should.have.length(1)
+            sent[0].should.have.property('payload', 'I was clicked')
+        })
+
+        it('still sends the configured payload when enabled arrives with a payload', async function () {
+            const sent = await receive({ enabled: false, payload: 'pressed' })
+            sent.should.have.length(1)
+            sent[0].should.have.property('payload', 'I was clicked')
+            statestore.getProperty('node-ui-button', 'enabled').should.equal(false)
+        })
+
+        it('still sends when the payload is null and nothing else is a control property', async function () {
+            const sent = await receive({ payload: null })
+            sent.should.have.length(1)
+            sent[0].should.have.property('payload', 'I was clicked')
+        })
+
+        it('still builds the click payload for a pointer event from the dashboard', async function () {
+            await helper.load(nodeImports, flow)
+            verifyFlowLoaded(helper, flow)
+            const widget = helper.getNode('config-ui-base').ui.widgets.get('node-ui-button')
+            const msg = await widget.hooks.beforeSend({ _event: { type: 'click' }, enabled: false })
+            msg.should.have.property('payload', 'I was clicked')
+            msg.should.have.property('enabled', false)
         })
     })
 })
