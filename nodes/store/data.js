@@ -129,13 +129,17 @@ const setters = {
         if (!Array.isArray(currentData)) {
             return
         }
-        const counts = {}
+        const counts = new Map()
         const keep = []
         let trimmed = false
         for (let i = currentData.length - 1; i >= 0; i--) {
-            const topic = currentData[i].topic
-            counts[topic] = (counts[topic] || 0) + 1
-            if (counts[topic] <= maxPoints) {
+            const dp = currentData[i]._datapoint
+            const series = (dp && !Array.isArray(dp) && !Array.isArray(dp.category) && dp.category !== undefined)
+                ? dp.category
+                : currentData[i].topic
+            const count = (counts.get(series) || 0) + 1
+            counts.set(series, count)
+            if (count <= maxPoints) {
                 keep[i] = true
             } else {
                 trimmed = true

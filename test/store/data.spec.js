@@ -153,6 +153,18 @@ describe('store: data reads that avoid cloning', function () {
 
             clones.should.equal(0)
         })
+
+        it('counts per _datapoint.category when present instead of msg.topic', function () {
+            const node = { id: 'keep-6', type: 'ui-chart' }
+            datastore.save(base, node, [])
+            for (const [series, n] of [['s1', 1], ['s2', 1], ['s1', 2], ['s2', 2], ['s1', 3], ['s3', 1]]) {
+                datastore.append(base, node, { topic: 'shared', payload: n, _datapoint: { category: series, y: n } })
+            }
+
+            datastore.keepLatestPerTopic(base, node, 2)
+
+            datastore.get('keep-6').map((m) => `${m._datapoint.category}:${m.payload}`).should.eql(['s2:1', 's1:2', 's2:2', 's1:3', 's3:1'])
+        })
     })
 
     it('still returns a copy from get', function () {
