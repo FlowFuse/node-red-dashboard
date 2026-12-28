@@ -38,6 +38,8 @@
 import DOMPurify from 'dompurify'
 import { mapState } from 'vuex' // eslint-disable-line import/order
 
+import { toVuetifyColor } from '../../util/vuetify-color.js'
+
 import { roundToStep } from './round-to-step.js'
 
 export default {
@@ -107,13 +109,13 @@ export default {
             return null
         },
         color: function () {
-            return this.getProperty('color')
+            return toVuetifyColor(this.getProperty('color'))
         },
         colorTrack: function () {
-            return this.getProperty('colorTrack')
+            return toVuetifyColor(this.getProperty('colorTrack'))
         },
         colorThumb: function () {
-            return this.getProperty('colorThumb')
+            return toVuetifyColor(this.getProperty('colorThumb'))
         },
         showTextField: function () {
             return this.getProperty('showTextField')

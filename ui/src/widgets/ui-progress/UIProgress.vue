@@ -17,6 +17,8 @@
 <script>
 import { mapState } from 'vuex'
 
+import { toVuetifyColor } from '../../util/vuetify-color.js'
+
 export default {
     name: 'DBUIProgress',
     inject: ['$socket', '$dataTracker'],
@@ -35,7 +37,7 @@ export default {
             return this.getProperty('label')
         },
         color: function () {
-            return this.getProperty('color')
+            return toVuetifyColor(this.getProperty('color'))
         }
     },
     created () {

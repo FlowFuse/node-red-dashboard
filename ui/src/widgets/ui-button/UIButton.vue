@@ -24,6 +24,7 @@ import DOMPurify from 'dompurify'
 import { mapState } from 'vuex' // eslint-disable-line import/order
 
 import { uiAction } from '../../util/ui-action.js'
+import { toVuetifyColor } from '../../util/vuetify-color.js'
 
 export default {
     name: 'DBUIButton',
@@ -61,10 +62,10 @@ export default {
             return this.getProperty('icon') && !this.getProperty('label')
         },
         buttonColor () {
-            return this.getProperty('buttonColor')
+            return toVuetifyColor(this.getProperty('buttonColor'))
         },
         iconColor () {
-            return this.getProperty('iconColor')
+            return toVuetifyColor(this.getProperty('iconColor'))
         },
         textColor () {
             return this.getProperty('textColor')

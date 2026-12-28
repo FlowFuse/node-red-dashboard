@@ -19,6 +19,8 @@
 import DOMPurify from 'dompurify'
 import { mapState } from 'vuex'
 
+import { toVuetifyColor } from '../../util/vuetify-color.js'
+
 export default {
     name: 'DBUIButtonGroup',
     inject: ['$socket', '$dataTracker'],
@@ -31,7 +33,7 @@ export default {
         ...mapState('data', ['messages']),
         selectedColor: function () {
             if (this.selection !== null && this.props.useThemeColors === false) {
-                return this.findOptionByValue(this.selection)?.color
+                return toVuetifyColor(this.findOptionByValue(this.selection)?.color)
             } else {
                 return 'rgb(var(--v-theme-primary))'
             }

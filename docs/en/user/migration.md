@@ -65,6 +65,17 @@ We have a [Migration Service](https://flowfuse.com/product/dashboard/#migration-
 
 Whilst it will not migrate _everything_, it will give you a significant head start, and automate the majority of it for you. Anything that cannot be automatically migrated, are left in the flow, but disabled, so that they're flagged as requiring manual intervention.
 
+### Color Names
+
+CSS color names used in Node-RED Dashboard, such as `IndianRed` or `DodgerBlue`, can be kept in FlowFuse Dashboard, both in the node's properties and in `msg.ui_update`.
+
+The button (background and icon), button group, notification (countdown bar), progress, slider and switch widgets also accept the [Vuetify palette](https://vuetifyjs.com/en/styles/colors/#material-colors), and some of its names are CSS names too, with a different shade. In these widgets, a name is looked up in this order:
+
+1. Theme colors (`primary`, `error`...) and Vuetify palette names (`red`, `grey`, `blue-lighten-2`...), only when written in lowercase.
+2. CSS color names, in any case.
+
+For example, `red` is Vuetify's `#F44336`, and `Red` is the CSS `#FF0000`. Use a hex value to avoid any doubt.
+
 ## Node-RED Dashboard Nodes
 
 The following details a direct comparison of all properties available on each node in Node-RED Dashboard, and what changes have been made, if any, in FlowFuse Dashboard.
