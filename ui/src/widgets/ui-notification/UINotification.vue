@@ -51,6 +51,8 @@
 import DOMPurify from 'dompurify'
 import { mapState } from 'vuex'
 
+import { toVuetifyColor } from '../../util/vuetify-color.js'
+
 export default {
     name: 'DBUINotification',
     inject: ['$socket', '$dataTracker'],
@@ -93,9 +95,9 @@ export default {
         progressColor () {
             const dynamic = this.getProperty('progressColor')
             if (dynamic) {
-                return dynamic
+                return toVuetifyColor(dynamic)
             }
-            return this.messages[this.id]?.color || (this.props.colorDefault ? 'primary' : this.color)
+            return toVuetifyColor(this.messages[this.id]?.color || (this.props.colorDefault ? 'primary' : this.color))
         },
         color () {
             if (this.props.colorDefault) {

@@ -44,6 +44,8 @@
 import DOMPurify from 'dompurify'
 import { mapState } from 'vuex' // eslint-disable-line import/order
 
+import { toVuetifyColor } from '../../util/vuetify-color.js'
+
 function normalizeBinary (val) {
     if (val instanceof ArrayBuffer) {
         return Array.from(new Uint8Array(val))
@@ -102,7 +104,7 @@ export default {
             const offcolor = this.getProperty('offcolor')
 
             if (oncolor || offcolor) {
-                return this.status ? oncolor : offcolor
+                return toVuetifyColor(this.status ? oncolor : offcolor)
             }
             return null
         },

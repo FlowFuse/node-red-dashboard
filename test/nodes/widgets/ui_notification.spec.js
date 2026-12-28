@@ -145,6 +145,7 @@ function loadNotificationComponent () {
     const script = match[1]
         .replace("import DOMPurify from 'dompurify'\n", 'const DOMPurify = { sanitize: (value) => value }\n')
         .replace("import { mapState } from 'vuex'\n", 'const mapState = () => ({})\n')
+        .replace("import { toVuetifyColor } from '../../util/vuetify-color.js'\n", 'const toVuetifyColor = (value) => value\n')
         .replace('export default ', 'module.exports = ')
     const sandbox = { module: { exports: {} }, exports: {} }
     vm.runInNewContext(script, sandbox, { filename: componentPath })
