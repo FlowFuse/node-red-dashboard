@@ -28,8 +28,20 @@ function histogramBins (props) {
 
 function histogramBinIndex (props, bins, datapoint) {
     const { minX, binSize } = resolveHistogramConfig(props)
-    const index = Math.floor((datapoint.x - minX) / binSize)
-    return Math.max(0, Math.min(index, bins.length - 1))
+    const estimate = Math.floor((datapoint.x - minX) / binSize)
+    const index = Math.max(0, Math.min(estimate, bins.length - 1))
+    if (binSize <= 0) {
+        return index
+    }
+
+    // Floating point rounding can put a sample on the wrong side of a displayed edge.
+    if (index > 0 && datapoint.x < bins[index].min) {
+        return index - 1
+    }
+    if (index < bins.length - 1 && datapoint.x >= bins[index].max) {
+        return index + 1
+    }
+    return index
 }
 
 export { histogramBins, histogramBinIndex }
