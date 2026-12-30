@@ -12,6 +12,7 @@ props:
     Label:
         description: The text shown within the button. If not provided, then the button will only render the icon.
         dynamic: true
+    Tooltip: The text shown when hovering over the button.
     Button Color:
         description: Button Color. If not provided, default theme color will be used.
         dynamic: true
