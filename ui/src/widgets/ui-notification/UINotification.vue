@@ -189,11 +189,12 @@ export default {
                     this.$nextTick(() => {
                         this.$refs.input?.focus()
                     })
+                }
 
-                    // If a display time has been specified, close the notification automatically after that time
-                    if (this.displayTime > 0) {
-                        this.startCountdown(this.displayTime * 1000)
-                    }
+                // If a display time has been specified, close the notification automatically after that time.
+                // A new notification that replaces one still on screen gets the full display time again.
+                if (this.displayTime > 0) {
+                    this.startCountdown(this.displayTime * 1000)
                 }
             } else if (msg.show === false) {
                 // If msg.show is false, the notification popup need to be hidden (if currently showed)
@@ -203,6 +204,8 @@ export default {
             }
         },
         startCountdown (time) {
+            clearTimeout(this.timeouts.close)
+            clearInterval(this.timeouts.step)
             this.tik = (new Date()).getTime()
 
             this.timeouts.close = setTimeout(() => {
